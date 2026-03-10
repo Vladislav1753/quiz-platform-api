@@ -68,6 +68,52 @@ docker-compose down
 
 ```
 
+## Database Migrations (Alembic)
+
+This project uses Alembic to manage PostgreSQL schema changes.
+
+The project is configured to use port **5433** for local migration commands to avoid conflicts with Docker when a local PostgreSQL instance is running. 
+
+### How to manage migrations:
+
+1. **Generate a new migration** (Run after changing models in `app/models/`):
+```bash
+alembic revision --autogenerate -m "describe_your_changes"
+
+```
+
+2. **Apply migrations to the database**:
+```bash
+alembic upgrade head
+
+```
+
+
+3. **Check current migration status**:
+```bash
+alembic current
+
+```
+
+
+4. **Rollback last migration** (if something went wrong):
+```bash
+alembic downgrade -1
+
+```
+
+
+
+## Logging
+
+The application uses standard Python `logging` to track system events and errors.
+
+* **Development:** Logs are output to the console for real-time debugging.
+* **Production:** In a Docker environment, you can view logs using:
+```bash
+docker-compose logs -f api
+
+```
 
 
 ## Running the Application (Local)
