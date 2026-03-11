@@ -7,27 +7,14 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
-import os
-import sys
-from dotenv import load_dotenv
-
-BASE_DIR = os.path.dirname(os.path.dirname(__file__))
-sys.path.append(BASE_DIR)
-
-load_dotenv(os.path.join(BASE_DIR, ".env"))
-
 from app.db.database import Base
-from app.models.user import User
-
-
+from app.core.config import settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-db_url = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:password@localhost:5433/fastapi_db")
+db_url = f"postgresql+asyncpg://{settings.postgres_user}:{settings.postgres_password}@localhost:5433/{settings.postgres_db}"
 
-if db_url and "@db:" in db_url:
-    db_url = db_url.replace("@db:5432", "@localhost:5433")
 
 config.set_main_option("sqlalchemy.url", db_url)
 

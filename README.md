@@ -11,8 +11,8 @@ Before running the application, you need to set up your environment variables. C
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=mysecretpassword
 POSTGRES_DB=fastapi_db
-DATABASE_URL=postgresql+asyncpg://postgres:mysecretpassword@db:5432/fastapi_db
-REDIS_URL=redis://redis:6379/0
+POSTGRES_HOST=db
+REDIS_HOST= redis
 
 ```
 
@@ -129,9 +129,9 @@ uvicorn app.main:app --reload
 
 Once the server or containers are running, you can verify the connections using the following endpoints:
 
-* **API Health Check:** http://localhost:8000/
-* **PostgreSQL Health Check:** http://localhost:8000/postgres/health
-* **Redis Health Check:** http://localhost:8000/redis/health
+* **API Health Check:** http://localhost:8000/healthcheck
+* **PostgreSQL Health Check:** http://localhost:8000/healthcheck/postgres
+* **Redis Health Check:** http://localhost:8000/healthcheck/redis
 * **Interactive API Docs (Swagger UI):** http://localhost:8000/docs
 
 ## Executing Tests
