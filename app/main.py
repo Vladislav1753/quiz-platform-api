@@ -1,11 +1,7 @@
 from fastapi import FastAPI
+from http import HTTPStatus
+from app.routers import health_router
 
 app = FastAPI()
 
-@app.get("/")
-def health_check():
-    return {
-        "status_code": 200,
-        "detail": "ok",
-        "result": "working"
-    }
+app.include_router(health_router)
