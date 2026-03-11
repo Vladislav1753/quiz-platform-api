@@ -31,7 +31,7 @@ pip install -r requirements.txt
 
 
 
-## Running the Application
+## Running the Application (Local)
 
 To start the development server, run the following command from the root directory:
 
@@ -39,11 +39,29 @@ To start the development server, run the following command from the root directo
 uvicorn app.main:app --reload
 
 ```
+## Running with Docker
+
+You can also run this application in an isolated Docker container.
+
+1. **Build the Docker image:**
+From the root directory of the project (where the `Dockerfile` is located), run:
+```bash
+docker build -t fast-api-int .
+
+```
+
+
+2. **Run the container:**
+Once the image is built, start the container and map the ports:
+```bash
+docker run -p 8000:8000 fast-api-int
+
+```
 
 Once the server is running, you can access:
 
-* **API Health Check:** [http://127.0.0.1:8000/](https://www.google.com/search?q=http://127.0.0.1:8000/)
-* **Interactive API Docs (Swagger UI):** [http://127.0.0.1:8000/docs](https://www.google.com/search?q=http://127.0.0.1:8000/docs)
+* **API Health Check:** [http://localhost:8000/](https://www.google.com/search?q=http://localhost:8000/)
+* **Interactive API Docs (Swagger UI):** [http://localhost:8000/docs](https://www.google.com/search?q=http://localhost:8000/docs)
 
 ## Executing Tests
 
