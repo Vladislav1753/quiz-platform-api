@@ -12,7 +12,7 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=mysecretpassword
 POSTGRES_DB=fastapi_db
 POSTGRES_HOST=db
-REDIS_HOST= redis
+REDIS_HOST=redis
 
 ```
 
@@ -32,37 +32,37 @@ venv\Scripts\activate
 
 ```
 
-
 * On macOS/Linux:
+
 ```bash
 source venv/bin/activate
 
 ```
 
-
 3. **Install dependencies:**
+
 ```bash
 pip install -r requirements.txt
 
 ```
-
-
 
 ## Running with Docker Compose (Recommended)
 
 The easiest and recommended way to run the application alongside its databases (PostgreSQL and Redis) is using Docker Compose.
 
 1. **Start the infrastructure:**
-From the root directory of the project (where the `docker-compose.yml` is located), run:
+From the root directory of the project, run:
+
 ```bash
 docker-compose up --build
 
 ```
 
-
 *(Note: You can add `-d` at the end of the command to run the containers in the background).*
+
 2. **Stop the infrastructure:**
 To stop the containers, use:
+
 ```bash
 docker-compose down
 
@@ -72,37 +72,28 @@ docker-compose down
 
 This project uses Alembic to manage PostgreSQL schema changes.
 
-The project is configured to use port **5433** for local migration commands to avoid conflicts with Docker when a local PostgreSQL instance is running. 
-
 ### How to manage migrations:
 
 1. **Generate a new migration** (Run after changing models in `app/models/`):
+
 ```bash
-alembic revision --autogenerate -m "describe_your_changes"
+docker-compose exec api alembic revision --autogenerate -m "describe_your_changes"
 
 ```
 
 2. **Apply migrations to the database**:
+
 ```bash
-alembic upgrade head
+docker-compose exec api alembic upgrade head
 
 ```
-
 
 3. **Check current migration status**:
+
 ```bash
-alembic current
+docker-compose exec api alembic current
 
 ```
-
-
-4. **Rollback last migration** (if something went wrong):
-```bash
-alembic downgrade -1
-
-```
-
-
 
 ## Logging
 
@@ -110,20 +101,29 @@ The application uses standard Python `logging` to track system events and errors
 
 * **Development:** Logs are output to the console for real-time debugging.
 * **Production:** In a Docker environment, you can view logs using:
+
 ```bash
 docker-compose logs -f api
 
 ```
 
+## Executing Tests (Isolated Docker Environment)
 
-## Running the Application (Local)
+Tests run in a dedicated Docker container (`tests`) built from `Dockerfile.dev` and use a separate, temporary PostgreSQL database (`db_test`).
 
-To start the development server locally without Docker (requires local instances of PostgreSQL and Redis running), use:
+The test suite includes:
+
+* **API Tests:** Integration tests verifying FastAPI endpoints, HTTP statuses, and routing.
+* **Service Tests:** Unit tests covering internal business logic and direct database interactions.
+
+**To run the entire test suite, use the `testing` Docker Compose profile:**
 
 ```bash
-uvicorn app.main:app --reload
+docker-compose --profile testing up --build tests
 
 ```
+
+*Docker will automatically build the test environment, start the temporary database, execute `pytest`, and shut down the test runner container upon completion.*
 
 ## Accessing the API
 
@@ -133,12 +133,3 @@ Once the server or containers are running, you can verify the connections using 
 * **PostgreSQL Health Check:** http://localhost:8000/healthcheck/postgres
 * **Redis Health Check:** http://localhost:8000/healthcheck/redis
 * **Interactive API Docs (Swagger UI):** http://localhost:8000/docs
-
-## Executing Tests
-
-This project uses `pytest` for testing. To run the test suite, ensure your virtual environment is activated and simply run:
-
-```bash
-pytest
-
-```

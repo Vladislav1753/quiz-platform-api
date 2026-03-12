@@ -16,7 +16,7 @@ health_router = APIRouter(prefix="/healthcheck", tags=["healthcheck"])
 
 
 @health_router.get("")
-def health_check():
+async def health_check():
     logger.info("Health check")
     return {"status_code": HTTPStatus.OK, "detail": "ok", "result": "working"}
 
