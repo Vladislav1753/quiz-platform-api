@@ -1,5 +1,4 @@
 from fastapi import FastAPI
-from http import HTTPStatus
 from app.routers import health_router
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
