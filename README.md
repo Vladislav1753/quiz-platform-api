@@ -11,8 +11,8 @@ Before running the application, you need to set up your environment variables. C
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=mysecretpassword
 POSTGRES_DB=fastapi_db
-DATABASE_URL=postgresql+asyncpg://postgres:mysecretpassword@db:5432/fastapi_db
-REDIS_URL=redis://redis:6379/0
+POSTGRES_HOST=db
+REDIS_HOST= redis
 
 ```
 
@@ -68,6 +68,52 @@ docker-compose down
 
 ```
 
+## Database Migrations (Alembic)
+
+This project uses Alembic to manage PostgreSQL schema changes.
+
+The project is configured to use port **5433** for local migration commands to avoid conflicts with Docker when a local PostgreSQL instance is running. 
+
+### How to manage migrations:
+
+1. **Generate a new migration** (Run after changing models in `app/models/`):
+```bash
+alembic revision --autogenerate -m "describe_your_changes"
+
+```
+
+2. **Apply migrations to the database**:
+```bash
+alembic upgrade head
+
+```
+
+
+3. **Check current migration status**:
+```bash
+alembic current
+
+```
+
+
+4. **Rollback last migration** (if something went wrong):
+```bash
+alembic downgrade -1
+
+```
+
+
+
+## Logging
+
+The application uses standard Python `logging` to track system events and errors.
+
+* **Development:** Logs are output to the console for real-time debugging.
+* **Production:** In a Docker environment, you can view logs using:
+```bash
+docker-compose logs -f api
+
+```
 
 
 ## Running the Application (Local)
@@ -83,9 +129,9 @@ uvicorn app.main:app --reload
 
 Once the server or containers are running, you can verify the connections using the following endpoints:
 
-* **API Health Check:** http://localhost:8000/
-* **PostgreSQL Health Check:** http://localhost:8000/postgres/health
-* **Redis Health Check:** http://localhost:8000/redis/health
+* **API Health Check:** http://localhost:8000/healthcheck
+* **PostgreSQL Health Check:** http://localhost:8000/healthcheck/postgres
+* **Redis Health Check:** http://localhost:8000/healthcheck/redis
 * **Interactive API Docs (Swagger UI):** http://localhost:8000/docs
 
 ## Executing Tests
