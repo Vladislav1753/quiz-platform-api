@@ -5,6 +5,8 @@ from app.core.config import dbconfig
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.db.database import get_db
 from app.models.user import Base
+from app.services.user import UserService
+from app.repository.user import UserRepository
 
 test_engine = create_async_engine(dbconfig.db_url, echo=True)
 TestSessionLocal = async_sessionmaker(
@@ -15,6 +17,12 @@ TestSessionLocal = async_sessionmaker(
 async def get_test_db():
     async with TestSessionLocal() as session:
         yield session
+
+
+@pytest.fixture
+def user_service(db_session):
+    repo = UserRepository(session=db_session)
+    return UserService(repo=repo)
 
 
 @pytest.fixture(autouse=True)

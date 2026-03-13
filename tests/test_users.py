@@ -15,11 +15,7 @@ def generate_test_user():
 
 @pytest.mark.anyio
 async def test_create_user(client: AsyncClient):
-    user_data = {
-        "username": "test_name",
-        "email": "test@example.com",
-        "password": "testpassword",
-    }
+    user_data = generate_test_user()
     response = await client.post("/users", json=user_data)
 
     assert response.status_code == HTTPStatus.CREATED

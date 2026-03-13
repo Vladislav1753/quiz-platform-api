@@ -1,84 +1,68 @@
 import logging
-import asyncio
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio.session import AsyncSession
-from sqlalchemy.sql.expression import select
 
-from app.db.database import get_db
 from app.schemas.user import SignUp, UserUpdate
 from app.core.security import get_password_hash
+from app.core.exceptions import UserAlreadyExistsError, UserNotFoundError
 from app.models.user import User
+from app.repository.user import UserRepository
 
 logger = logging.getLogger(__name__)
 
 
-async def create_user(db: AsyncSession, user: SignUp):
-    hashed_password = get_password_hash(user.password)
+class UserService:
+    def __init__(self, repo: UserRepository):
+        self.repo = repo
 
-    new_user = User(
-        username=user.username, email=user.email, hashed_password=hashed_password
-    )
-    try:
-        db.add(new_user)
-        await db.commit()
-        await db.refresh(new_user)
-    except IntegrityError:
-        await db.rollback()
-        raise ValueError("User with this email already exists")
+    async def create_user(self, user: SignUp) -> User:
+        hashed_password = get_password_hash(user.password)
 
-    logger.info(f"New user created: {new_user.username}")
-    return new_user
+        new_user = User(
+            username=user.username,
+            email=user.email,
+            hashed_password=hashed_password,
+        )
+        try:
+            created_user = await self.repo.create(new_user)
+            logger.info(f"New user created: {new_user.username}")
+            return created_user
+        except IntegrityError:
+            raise UserAlreadyExistsError(email=user.email)
 
+    async def get_user_by_id(self, user_id: int) -> User:
+        user = await self.repo.get_by_id(user_id)
+        if not user:
+            raise UserNotFoundError(identifier=user_id)
+        return user
 
-async def get_user_by_id(db: AsyncSession, user_id: int):
-    return await db.get(User, user_id)
+    async def get_user_by_email(self, email: str) -> User:
+        user = await self.repo.get_by_email(email)
+        if not user:
+            raise UserNotFoundError(identifier=email)
+        return user
 
+    async def get_users(self, skip: int = 0, limit: int = 10) -> list[User]:
+        return await self.repo.get_all(skip=skip, limit=limit)
 
-async def get_user_by_email(db: AsyncSession, email: str):
-    query = select(User).where(User.email == email)
+    async def update_user(self, user_id: int, user_in: UserUpdate) -> User:
+        user = await self.get_user_by_id(user_id)
 
-    result = await db.execute(query)
+        user_fields = user_in.model_dump(exclude_unset=True)
+        if user_in.password:
+            user_fields["hashed_password"] = get_password_hash(user_in.password)
+            del user_fields["password"]
 
-    return result.scalar_one_or_none()
+        for key, value in user_fields.items():
+            setattr(user, key, value)
 
+        updated_user = await self.repo.update(user)
+        logger.info(f"User updated: {updated_user.username}")
+        return updated_user
 
-async def get_users(db: AsyncSession, skip: int = 0, limit: int = 10):
-    query = select(User).offset(skip).limit(limit)
-    result = await db.execute(query)
-    return result.scalars().all()
+    async def delete_user(self, user_id: int) -> bool:
+        user = await self.get_user_by_id(user_id)
 
-
-async def update_user(db: AsyncSession, user_id: int, user_in: UserUpdate):
-    user = await get_user_by_id(db, user_id)
-    if user is None:
-        logger.error(f"User not found: {user_id}")
-        return None
-
-    user_fields = user_in.model_dump(exclude_unset=True)
-
-    if user_in.password:
-        hashed_password = get_password_hash(user_in.password)
-        user_fields["hashed_password"] = hashed_password
-        del user_fields["password"]
-
-    for key, value in user_fields.items():
-        setattr(user, key, value)
-
-    await db.commit()
-    await db.refresh(user)
-
-    logger.info(f"User updated: {user.username}")
-    return user
-
-
-async def delete_user(db: AsyncSession, user_id: int):
-    user = await get_user_by_id(db, user_id)
-    if user is None:
-        logger.error(f"User not found: {user_id}")
-        return False
-
-    await db.delete(user)
-    await db.commit()
-    logger.info(f"User deleted: {user.username}")
-    return True
+        await self.repo.delete(user)
+        logger.info(f"User deleted: {user.username}")
+        return True
