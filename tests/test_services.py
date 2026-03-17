@@ -28,6 +28,18 @@ async def test_service_create_user(user_service: UserService):
 
 
 @pytest.mark.anyio
+async def test_service_create_social_user(user_service: UserService):
+    user_in = generate_signup_data()
+
+    user = await user_service.create_social_user(mail=user_in.email)
+
+    assert user.id is not None
+    assert user.email == user_in.email
+    assert user.hashed_password is None
+    assert user.username == user_in.email
+
+
+@pytest.mark.anyio
 async def test_service_get_user_by_id(user_service: UserService):
     user_in = generate_signup_data()
     created_user = await user_service.create_user(user_in)

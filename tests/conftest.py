@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from app.db.database import get_db
 from app.models.user import Base
 from app.services.user import UserService
+from app.services.auth import AuthService
 from app.repository.user import UserRepository
 
 test_engine = create_async_engine(dbconfig.db_url, echo=True)
@@ -23,6 +24,13 @@ async def get_test_db():
 def user_service(db_session):
     repo = UserRepository(session=db_session)
     return UserService(repo=repo)
+
+
+@pytest.fixture
+def auth_service(db_session):
+    repo = UserRepository(session=db_session)
+    user_service = UserService(repo=repo)
+    return AuthService(user_service=user_service)
 
 
 @pytest.fixture(autouse=True)

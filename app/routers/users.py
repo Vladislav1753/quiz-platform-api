@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Response
 from app.schemas.user import SignUp, UsersDetail, UserUpdate
 from app.services.user import UserService
 from app.api.dependencies import get_service
+from app.api.dependencies import get_current_user
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,11 @@ users_router = APIRouter(prefix="/users", tags=["users"])
 @users_router.post("", status_code=HTTPStatus.CREATED, response_model=UsersDetail)
 async def create(user: SignUp, service: Annotated[UserService, Depends(get_service)]):
     return await service.create_user(user)
+
+
+@users_router.get("/me", status_code=HTTPStatus.OK, response_model=UsersDetail)
+async def get_me(current_user: Annotated[UsersDetail, Depends(get_current_user)]):
+    return current_user
 
 
 @users_router.get("/{user_id}", status_code=HTTPStatus.OK, response_model=UsersDetail)

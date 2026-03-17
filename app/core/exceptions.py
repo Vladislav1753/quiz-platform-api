@@ -8,6 +8,10 @@ logger = logging.getLogger(__name__)
 class AppBaseError(Exception):
     message = "An unexpected error occurred"
 
+    def __init__(self, message: str = None):
+        self.message = message or self.message
+        super().__init__(self.message)
+
 
 class ObjectNotFoundError(AppBaseError):
     def __init__(self, identifier: str | int, entity_name: str = "Object"):
@@ -53,3 +57,21 @@ def handle_db_error(func):
             raise DBError()
 
     return wrapper
+
+
+class AuthError(AppBaseError):
+    message = "Authentication failed"
+
+    def __init__(self, message: str = None):
+        super().__init__(message)
+
+class WrongPasswordError(AuthError):
+    message = "Wrong password, please try again"
+    def __init__(self):
+        super().__init__()
+
+
+class CredentialsError(AuthError):
+    message = "Credentials not valid"
+    def __init__(self):
+        super().__init__()
