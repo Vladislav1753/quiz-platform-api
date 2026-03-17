@@ -42,11 +42,16 @@ async def update(
     user_id: int,
     user_in: UserUpdate,
     service: Annotated[UserService, Depends(get_service)],
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
 ):
-    return await service.update_user(user_id, user_in)
+    return await service.update_user(user_id, user_in, current_user.id)
 
 
 @users_router.delete("/{user_id}", status_code=HTTPStatus.NO_CONTENT)
-async def delete(user_id: int, service: Annotated[UserService, Depends(get_service)]):
-    await service.delete_user(user_id)
+async def delete(
+    user_id: int,
+    service: Annotated[UserService, Depends(get_service)],
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+):
+    await service.delete_user(user_id, current_user.id)
     return Response(status_code=HTTPStatus.NO_CONTENT)

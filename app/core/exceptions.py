@@ -78,3 +78,8 @@ class CredentialsError(AuthError):
 
     def __init__(self):
         super().__init__()
+
+
+class PermissionDeniedError(Exception):
+    def __init__(self):
+        super().__init__("Permission denied")

@@ -8,11 +8,24 @@ from app.models.user import Base
 from app.services.user import UserService
 from app.services.auth import AuthService
 from app.repository.user import UserRepository
+from app.api.dependencies import get_current_user
+from app.schemas.user import UsersDetail
 
 test_engine = create_async_engine(dbconfig.db_url, echo=True)
 TestSessionLocal = async_sessionmaker(
     test_engine, class_=AsyncSession, expire_on_commit=False
 )
+
+
+@pytest.fixture
+def auth_overrider():
+    def _override(user_obj):
+        app.dependency_overrides[get_current_user] = lambda: user_obj
+        return user_obj
+
+    yield _override
+
+    app.dependency_overrides.clear()
 
 
 async def get_test_db():
