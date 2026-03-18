@@ -22,4 +22,4 @@ async def login(
         email=form_data.username, password=form_data.password
     )
 
-    return Token(access_token=token, token_type="bearer")
+    return Token(access_token=token, token_type="Bearer")

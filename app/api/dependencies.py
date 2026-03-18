@@ -51,4 +51,4 @@ async def get_current_user(
     except UserNotFoundError:
         if is_social:
             return await service.create_social_user(mail=email)
-        raise UserNotFoundError(identifier=email)
+        raise
