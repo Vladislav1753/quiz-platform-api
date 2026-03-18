@@ -1,10 +1,9 @@
 import logging
 
-from sqlalchemy.exc import IntegrityError
 
 from app.schemas.user import SignUp, UserUpdate
 from app.core.security import get_password_hash
-from app.core.exceptions import UserAlreadyExistsError, UserNotFoundError
+from app.core.exceptions import UserAlreadyExistsError, UserNotFoundError, DBError
 from app.models.user import User
 from app.repository.user import UserRepository
 
@@ -25,10 +24,12 @@ class UserService:
         )
         try:
             created_user = await self.repo.create(new_user)
+            await self.repo.commit()
             logger.info(f"New user created: {new_user.username}")
             return created_user
-        except IntegrityError:
-            raise UserAlreadyExistsError(email=user.email)
+        except (UserAlreadyExistsError, DBError):
+            await self.repo.rollback()
+            raise
 
     async def get_user_by_id(self, user_id: int) -> User:
         user = await self.repo.get_by_id(user_id)
@@ -56,13 +57,22 @@ class UserService:
         for key, value in user_fields.items():
             setattr(user, key, value)
 
-        updated_user = await self.repo.update(user)
-        logger.info(f"User updated: {updated_user.username}")
-        return updated_user
+        try:
+            updated_user = await self.repo.update(user)
+            await self.repo.commit()
+            logger.info(f"User updated: {updated_user.username}")
+            return updated_user
+        except DBError:
+            await self.repo.rollback()
+            raise
 
     async def delete_user(self, user_id: int) -> bool:
         user = await self.get_user_by_id(user_id)
-
-        await self.repo.delete(user)
-        logger.info(f"User deleted: {user.username}")
-        return True
+        try:
+            await self.repo.delete(user)
+            await self.repo.commit()
+            logger.info(f"User deleted: {user.username}")
+            return True
+        except DBError:
+            await self.repo.rollback()
+            raise
