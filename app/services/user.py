@@ -39,10 +39,12 @@ class UserService:
         )
         try:
             created_user = await self.repo.create(new_user)
+            await self.repo.commit()
             logger.info(f"New user from third party created: {new_user.username}")
             return created_user
-        except IntegrityError:
-            raise UserAlreadyExistsError(email=mail)
+        except (UserAlreadyExistsError, DBError):
+            await self.repo.rollback()
+            raise
 
     async def get_user_by_id(self, user_id: int) -> User:
         user = await self.repo.get_by_id(user_id)

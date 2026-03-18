@@ -65,13 +65,16 @@ class AuthError(AppBaseError):
     def __init__(self, message: str = None):
         super().__init__(message)
 
+
 class WrongPasswordError(AuthError):
     message = "Wrong password, please try again"
+
     def __init__(self):
         super().__init__()
 
 
 class CredentialsError(AuthError):
     message = "Credentials not valid"
+
     def __init__(self):
         super().__init__()

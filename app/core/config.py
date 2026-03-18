@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     secret_key: str
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
-    auth0_domain: str = "dev-kx762hwkhzpev3o6.us.auth0.com"
+    auth0_domain: str
     auth0_audience: str = "https://my-fastapi-api.com/"
     auth0_algorithms: list[str] = ["RS256"]
 
