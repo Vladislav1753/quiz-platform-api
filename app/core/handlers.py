@@ -2,9 +2,14 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from http import HTTPStatus
-from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.exceptions import ObjectNotFoundError, ConflictError, DBError, AuthError, PermissionDeniedError
+from app.core.exceptions import (
+    ObjectNotFoundError,
+    ConflictError,
+    DBError,
+    AuthError,
+    ForbiddenError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,10 +50,8 @@ def setup_exception_handlers(app: FastAPI):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    @app.exception_handler(PermissionDeniedError)
-    async def permission_denied_error_handler(
-        request: Request, exc: PermissionDeniedError
-    ):
+    @app.exception_handler(ForbiddenError)
+    async def forbidden_error_handler(request: Request, exc: ForbiddenError):
         logger.error(exc)
         return JSONResponse(
             status_code=HTTPStatus.FORBIDDEN,

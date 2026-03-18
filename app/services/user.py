@@ -3,7 +3,12 @@ import logging
 
 from app.schemas.user import SignUp, UserUpdate
 from app.core.security import get_password_hash
-from app.core.exceptions import UserAlreadyExistsError, UserNotFoundError, DBError, PermissionDeniedError
+from app.core.exceptions import (
+    UserAlreadyExistsError,
+    UserNotFoundError,
+    DBError,
+    PermissionDeniedError,
+)
 from app.models.user import User
 from app.repository.user import UserRepository
 
