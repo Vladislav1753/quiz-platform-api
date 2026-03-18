@@ -1,10 +1,3 @@
-import functools
-import logging
-from sqlalchemy.exc import SQLAlchemyError
-
-logger = logging.getLogger(__name__)
-
-
 class AppBaseError(Exception):
     message = "An unexpected error occurred"
 
@@ -47,18 +40,6 @@ class DBError(AppBaseError):
         super().__init__(message)
 
 
-def handle_db_error(func):
-    @functools.wraps(func)
-    async def wrapper(*args, **kwargs):
-        try:
-            return await func(*args, **kwargs)
-        except SQLAlchemyError as e:
-            logger.error(f"Database error in {func.__name__}: {e}")
-            raise DBError()
-
-    return wrapper
-
-
 class AuthError(AppBaseError):
     message = "Authentication failed"
 
@@ -80,6 +61,13 @@ class CredentialsError(AuthError):
         super().__init__()
 
 
-class PermissionDeniedError(Exception):
+class ForbiddenError(AppBaseError):
+    message = "Access to this resource is forbidden"
+
+    def __init__(self, message: str = None):
+        super().__init__(message)
+
+
+class PermissionDeniedError(ForbiddenError):
     def __init__(self):
         super().__init__("Permission denied")
