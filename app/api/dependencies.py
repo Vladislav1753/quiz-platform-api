@@ -12,8 +12,10 @@ from app.core.config import settings
 from app.db.database import get_db
 from app.models.user import User
 from app.repository.user import UserRepository
+from app.repository.company import CompanyRepository
 from app.services.user import UserService
 from app.services.auth import AuthService
+from app.services.company import CompanyService
 from app.core.exceptions import UserNotFoundError
 
 jwks_client = PyJWKClient(settings.jwks_url)
@@ -25,6 +27,18 @@ def get_repo(session: Annotated[AsyncSession, Depends(get_db)]) -> UserRepositor
 
 def get_service(repo: Annotated[UserRepository, Depends(get_repo)]) -> UserService:
     return UserService(repo)
+
+
+def get_company_repo(
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> CompanyRepository:
+    return CompanyRepository(session)
+
+
+def get_company_service(
+    repo: Annotated[CompanyRepository, Depends(get_company_repo)],
+) -> CompanyService:
+    return CompanyService(repo)
 
 
 def get_auth_service(

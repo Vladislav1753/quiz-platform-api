@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 
 from app.models.user import User
+from app.models.company import Company
 from app.db.database import Base
 from app.core.config import dbconfig
 

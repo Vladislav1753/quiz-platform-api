@@ -1,7 +1,7 @@
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import health_router, users_router, auth_router
+from app.routers import health_router, users_router, auth_router, companies_router
 from fastapi.security import HTTPBearer
 from app.core.config import settings
 from app.core.handlers import setup_exception_handlers
@@ -17,7 +17,7 @@ security_scheme = HTTPBearer()
 setup_exception_handlers(app)
 app.include_router(health_router)
 app.include_router(users_router)
-
+app.include_router(companies_router)
 app.include_router(auth_router)
 
 app.add_middleware(
