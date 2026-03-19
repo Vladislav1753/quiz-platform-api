@@ -19,6 +19,11 @@ class UserNotFoundError(ObjectNotFoundError):
         super().__init__(identifier, entity_name="User")
 
 
+class CompanyNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name="Company")
+
+
 class ConflictError(AppBaseError):
     def __init__(self, identifier: str | int, entity_name: str = "Object"):
         self.identifier = identifier
@@ -31,6 +36,12 @@ class UserAlreadyExistsError(ConflictError):
     def __init__(self, identifier: str = ""):
         self.identifier = identifier
         super().__init__(identifier, entity_name="User")
+
+
+class CompanyAlreadyExistsError(ConflictError):
+    def __init__(self, identifier: str):
+        self.identifier = identifier
+        super().__init__(identifier, entity_name="Company")
 
 
 class DBError(AppBaseError):

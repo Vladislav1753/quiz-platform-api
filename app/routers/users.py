@@ -54,4 +54,4 @@ async def delete(
     current_user: Annotated[UsersDetail, Depends(get_current_user)],
 ):
     await service.delete_user(user_id, current_user.id)
-    return Response(status_code=HTTPStatus.NO_CONTENT)
+    return

@@ -1,18 +1,8 @@
 import pytest
-import uuid
-from app.schemas.user import SignUp, UserUpdate
-
+from app.schemas.user import UserUpdate
 from app.services.user import UserService
 from app.core.exceptions import UserNotFoundError, PermissionDeniedError
-
-
-def generate_signup_data() -> SignUp:
-    unique_suffix = str(uuid.uuid4())[:8]
-    return SignUp(
-        username=f"srv_user_{unique_suffix}",
-        email=f"srv_{unique_suffix}@example.com",
-        password="servicepassword",
-    )
+from tests.utils import generate_signup_data
 
 
 @pytest.mark.anyio

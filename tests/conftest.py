@@ -6,10 +6,12 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from app.db.database import get_db
 from app.models.user import Base
 from app.services.user import UserService
+from app.services.company import CompanyService
 from app.services.auth import AuthService
 from app.repository.user import UserRepository
+from app.repository.company import CompanyRepository
 from app.api.dependencies import get_current_user
-from app.schemas.user import UsersDetail
+from tests.utils import generate_signup_data
 
 test_engine = create_async_engine(dbconfig.db_url, echo=True)
 TestSessionLocal = async_sessionmaker(
@@ -37,6 +39,12 @@ async def get_test_db():
 def user_service(db_session):
     repo = UserRepository(session=db_session)
     return UserService(repo=repo)
+
+
+@pytest.fixture
+def company_service(db_session):
+    repo = CompanyRepository(session=db_session)
+    return CompanyService(repo=repo)
 
 
 @pytest.fixture
@@ -79,3 +87,12 @@ async def client():
 async def db_session():
     async with TestSessionLocal() as session:
         yield session
+
+
+@pytest.fixture
+def create_user(user_service):
+    async def _create():
+        user_in = generate_signup_data()
+        return await user_service.create_user(user_in)
+
+    return _create
