@@ -1,8 +1,8 @@
-"""create_users_table
+"""initial_migration
 
-Revision ID: eaa5e481ae15
+Revision ID: be5c7aef888e
 Revises:
-Create Date: 2026-03-10 15:57:34.875338
+Create Date: 2026-03-16 17:42:51.763667
 
 """
 
@@ -12,7 +12,7 @@ from alembic import op
 import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
-revision: str = "eaa5e481ae15"
+revision: str = "be5c7aef888e"
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -25,7 +25,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("username", sa.String(length=50), nullable=False),
         sa.Column("email", sa.String(length=255), nullable=False),
-        sa.Column("hashed_password", sa.String(length=255), nullable=False),
+        sa.Column("hashed_password", sa.String(length=255), nullable=True),
         sa.Column("is_active", sa.Boolean(), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )

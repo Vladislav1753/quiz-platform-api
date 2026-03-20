@@ -3,7 +3,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.sql.expression import select
 
 from app.models.user import User
-from app.core.exceptions import UserAlreadyExistsError, DBError, handle_db_error
+from app.core.exceptions import UserAlreadyExistsError, DBError
+from app.repository.utils import handle_db_error
 
 
 class UserRepository:

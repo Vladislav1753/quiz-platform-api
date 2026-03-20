@@ -3,7 +3,12 @@ import logging
 
 from app.schemas.user import SignUp, UserUpdate
 from app.core.security import get_password_hash
-from app.core.exceptions import UserAlreadyExistsError, UserNotFoundError, DBError
+from app.core.exceptions import (
+    UserAlreadyExistsError,
+    UserNotFoundError,
+    DBError,
+    PermissionDeniedError,
+)
 from app.models.user import User
 from app.repository.user import UserRepository
 
@@ -31,6 +36,21 @@ class UserService:
             await self.repo.rollback()
             raise
 
+    async def create_social_user(self, mail: str) -> User:
+        new_user = User(
+            username=mail,
+            email=mail,
+            hashed_password=None,
+        )
+        try:
+            created_user = await self.repo.create(new_user)
+            await self.repo.commit()
+            logger.info(f"New user from third party created: {new_user.username}")
+            return created_user
+        except (UserAlreadyExistsError, DBError):
+            await self.repo.rollback()
+            raise
+
     async def get_user_by_id(self, user_id: int) -> User:
         user = await self.repo.get_by_id(user_id)
         if not user:
@@ -46,7 +66,11 @@ class UserService:
     async def get_users(self, skip: int = 0, limit: int = 10) -> list[User]:
         return await self.repo.get_all(skip=skip, limit=limit)
 
-    async def update_user(self, user_id: int, user_in: UserUpdate) -> User:
+    async def update_user(
+        self, user_id: int, user_in: UserUpdate, current_user_id: int
+    ) -> User:
+        if user_id != current_user_id:
+            raise PermissionDeniedError()
         user = await self.get_user_by_id(user_id)
 
         user_fields = user_in.model_dump(exclude_unset=True)
@@ -66,7 +90,10 @@ class UserService:
             await self.repo.rollback()
             raise
 
-    async def delete_user(self, user_id: int) -> bool:
+    async def delete_user(self, user_id: int, current_user_id: int) -> bool:
+        if user_id != current_user_id:
+            raise PermissionDeniedError()
+
         user = await self.get_user_by_id(user_id)
         try:
             await self.repo.delete(user)

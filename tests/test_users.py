@@ -1,21 +1,13 @@
 import pytest
-import uuid
 from http import HTTPStatus
 from httpx import AsyncClient
-
-
-def generate_test_user():
-    unique_suffix = str(uuid.uuid4())[:8]
-    return {
-        "username": f"test_name_{unique_suffix}",
-        "email": f"test_{unique_suffix}@example.com",
-        "password": "testpassword",
-    }
+from app.schemas.user import UsersDetail
+from tests.utils import generate_signup_data
 
 
 @pytest.mark.anyio
 async def test_create_user(client: AsyncClient):
-    user_data = generate_test_user()
+    user_data = generate_signup_data().model_dump()
     response = await client.post("/users", json=user_data)
 
     assert response.status_code == HTTPStatus.CREATED
@@ -27,7 +19,7 @@ async def test_create_user(client: AsyncClient):
 
 @pytest.mark.anyio
 async def test_get_user_by_id(client: AsyncClient):
-    user_data = generate_test_user()
+    user_data = generate_signup_data().model_dump()
     create_response = await client.post("/users", json=user_data)
     user_id = create_response.json()["id"]
 
@@ -37,22 +29,25 @@ async def test_get_user_by_id(client: AsyncClient):
 
 
 @pytest.mark.anyio
-async def test_get_update_user(client: AsyncClient):
-    user_data = generate_test_user()
+async def test_get_update_user(client: AsyncClient, auth_overrider):
+    user_data = generate_signup_data().model_dump()
     create_response = await client.post("/users", json=user_data)
-    user_id = create_response.json()["id"]
+    created_user_json = create_response.json()
 
-    new_data = {"username": "changed_username"}
-    response = await client.patch(f"/users/{user_id}", json=new_data)
+    current_user = UsersDetail(**created_user_json)
+    auth_overrider(current_user)
+
+    json_data = {"username": "new_name"}
+    response = await client.patch(f"/users/{current_user.id}", json=json_data)
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json()["username"] == new_data["username"]
+    assert response.json()["username"] == json_data["username"]
 
 
 @pytest.mark.anyio
 async def test_list_users(client: AsyncClient):
-    await client.post("/users", json=generate_test_user())
-    await client.post("/users", json=generate_test_user())
+    await client.post("/users", json=generate_signup_data().model_dump())
+    await client.post("/users", json=generate_signup_data().model_dump())
 
     response = await client.get("/users/")
 
@@ -63,13 +58,20 @@ async def test_list_users(client: AsyncClient):
 
 
 @pytest.mark.anyio
-async def test_delete_user(client: AsyncClient):
-    user_data = generate_test_user()
+async def test_delete_user(client: AsyncClient, auth_overrider):
+    user_data = generate_signup_data().model_dump()
     create_response = await client.post("/users", json=user_data)
-    user_id = create_response.json()["id"]
+    created_user_json = create_response.json()
 
-    response = await client.delete(f"/users/{user_id}")
+    current_user = UsersDetail(**created_user_json)
+    auth_overrider(current_user)
+
+    response = await client.delete(f"/users/{created_user_json['id']}")
     assert response.status_code == HTTPStatus.NO_CONTENT
 
-    get_response = await client.get(f"/users/{user_id}")
+    other_user_id = created_user_json["id"] + 1
+    response = await client.delete(f"/users/{other_user_id}")
+    assert response.status_code == HTTPStatus.FORBIDDEN
+
+    get_response = await client.get(f"/users/{created_user_json['id']}")
     assert get_response.status_code == HTTPStatus.NOT_FOUND
