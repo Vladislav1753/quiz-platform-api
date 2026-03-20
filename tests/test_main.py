@@ -1,8 +1,10 @@
 from http import HTTPStatus
+import pytest
 
 
-def test_health_check(client):
-    response = client.get("healthcheck")
+@pytest.mark.anyio
+async def test_health_check(client):
+    response = await client.get("healthcheck")
 
     assert response.status_code == HTTPStatus.OK
 

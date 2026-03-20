@@ -29,6 +29,6 @@ class UsersDetail(UserBase):
     model_config = {"from_attributes": True}
 
 
-class UsersList(UserBase):
+class UserRead(UserBase):
     id: int
     model_config = {"from_attributes": True}

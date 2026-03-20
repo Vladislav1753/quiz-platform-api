@@ -1,8 +1,9 @@
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import health_router
+from app.routers import health_router, users_router
 from app.core.config import settings
+from app.core.handlers import setup_exception_handlers
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -11,7 +12,9 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI()
 
+setup_exception_handlers(app)
 app.include_router(health_router)
+app.include_router(users_router)
 
 
 app.add_middleware(
