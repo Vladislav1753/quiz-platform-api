@@ -9,6 +9,7 @@ from app.core.exceptions import (
     DBError,
     AuthError,
     ForbiddenError,
+    BadRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -56,4 +57,12 @@ def setup_exception_handlers(app: FastAPI):
         return JSONResponse(
             status_code=HTTPStatus.FORBIDDEN,
             content={"detail": "Permission denied"},
+        )
+
+    @app.exception_handler(BadRequest)
+    async def bad_request_handler(request: Request, exc: BadRequest):
+        logger.error(exc)
+        return JSONResponse(
+            status_code=HTTPStatus.BAD_REQUEST,
+            content={"detail": exc.message},
         )

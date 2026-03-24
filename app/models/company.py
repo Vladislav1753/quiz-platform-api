@@ -16,6 +16,11 @@ class Company(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     owner: Mapped["User"] = relationship("User", back_populates="companies")
+    members: Mapped[list["CompanyMember"]] = relationship(
+        back_populates="company",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
     def __repr__(self) -> str:
         return f"Company(id={self.id!r}, name={self.name!r})"
