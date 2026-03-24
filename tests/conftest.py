@@ -8,10 +8,12 @@ from app.models.user import Base
 from app.services.user import UserService
 from app.services.company import CompanyService
 from app.services.auth import AuthService
+from app.services.membership import MembershipService
 from app.repository.user import UserRepository
 from app.repository.company import CompanyRepository
+from app.repository.membership import MembershipRepository
 from app.api.dependencies import get_current_user
-from tests.utils import generate_signup_data
+from tests.utils import generate_signup_data, generate_company_data
 
 test_engine = create_async_engine(dbconfig.db_url, echo=True)
 TestSessionLocal = async_sessionmaker(
@@ -90,9 +92,29 @@ async def db_session():
 
 
 @pytest.fixture
+def membership_service(db_session):
+    membership_repo = MembershipRepository(session=db_session)
+    company_repo = CompanyRepository(session=db_session)
+    return MembershipService(membership_repo=membership_repo, company_repo=company_repo)
+
+
+@pytest.fixture
 def create_user(user_service):
     async def _create():
         user_in = generate_signup_data()
         return await user_service.create_user(user_in)
+
+    return _create
+
+
+@pytest.fixture
+def create_company(company_service, create_user):
+    async def _create(owner_id=None):
+        if owner_id is None:
+            user = await create_user()
+            owner_id = user.id
+        return await company_service.create_company(
+            generate_company_data(), owner_id=owner_id
+        )
 
     return _create

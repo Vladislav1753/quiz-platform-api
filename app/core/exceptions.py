@@ -6,6 +6,12 @@ class AppBaseError(Exception):
         super().__init__(self.message)
 
 
+class BadRequest(AppBaseError):
+    def __init__(self, message: str = None):
+        self.message = message
+        super().__init__(self.message)
+
+
 class ObjectNotFoundError(AppBaseError):
     def __init__(self, identifier: str | int, entity_name: str = "Object"):
         self.identifier = identifier
@@ -22,6 +28,16 @@ class UserNotFoundError(ObjectNotFoundError):
 class CompanyNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
         super().__init__(identifier, entity_name="Company")
+
+
+class InvitationNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name="Invitation")
+
+
+class RequestNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name="Membership request")
 
 
 class ConflictError(AppBaseError):
@@ -42,6 +58,18 @@ class CompanyAlreadyExistsError(ConflictError):
     def __init__(self, identifier: str):
         self.identifier = identifier
         super().__init__(identifier, entity_name="Company")
+
+
+class InvitationAlreadyExistsError(ConflictError):
+    def __init__(self, identifier: str):
+        self.identifier = identifier
+        super().__init__(identifier, entity_name="Invitation")
+
+
+class RequestAlreadyExistsError(ConflictError):
+    def __init__(self, identifier: str):
+        self.identifier = identifier
+        super().__init__(identifier, entity_name="Request")
 
 
 class DBError(AppBaseError):
