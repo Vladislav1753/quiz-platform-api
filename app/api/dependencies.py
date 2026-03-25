@@ -1,21 +1,21 @@
 from typing import Annotated
-import jwt
 from jwt import PyJWKClient
-from fastapi import Depends, HTTPException
+from fastapi import Depends
 from fastapi.security import (
     HTTPBearer,
     HTTPAuthorizationCredentials,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from http import HTTPStatus
 from app.core.config import settings
 from app.db.database import get_db
 from app.models.user import User
 from app.repository.user import UserRepository
 from app.repository.company import CompanyRepository
+from app.repository.membership import MembershipRepository
 from app.services.user import UserService
 from app.services.auth import AuthService
 from app.services.company import CompanyService
+from app.services.membership import MembershipService
 from app.core.exceptions import UserNotFoundError
 
 jwks_client = PyJWKClient(settings.jwks_url)
@@ -39,6 +39,19 @@ def get_company_service(
     repo: Annotated[CompanyRepository, Depends(get_company_repo)],
 ) -> CompanyService:
     return CompanyService(repo)
+
+
+def get_membership_repo(
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> MembershipRepository:
+    return MembershipRepository(session)
+
+
+def get_membership_service(
+    membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
+    company_repo: Annotated[CompanyRepository, Depends(get_company_repo)],
+) -> MembershipService:
+    return MembershipService(membership_repo, company_repo)
 
 
 def get_auth_service(
