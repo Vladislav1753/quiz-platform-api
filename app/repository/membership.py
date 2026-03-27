@@ -55,6 +55,22 @@ class MembershipRepository:
         return result.scalars().all()
 
     @handle_db_error
+    async def get_by_role(
+        self, company_id, role, skip: int = 0, limit: int = 10
+    ) -> List[CompanyMember]:
+        query = (
+            select(CompanyMember)
+            .where(
+                CompanyMember.company_id == company_id,
+                CompanyMember.role == role,
+            )
+            .offset(skip)
+            .limit(limit)
+        )
+        result = await self.session.execute(query)
+        return result.scalars().all()
+
+    @handle_db_error
     async def get_by_ids(self, user_id: int, company_id: int) -> CompanyMember | None:
         query = select(CompanyMember).where(
             CompanyMember.user_id == user_id, CompanyMember.company_id == company_id

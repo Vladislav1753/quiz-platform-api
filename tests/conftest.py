@@ -46,7 +46,8 @@ def user_service(db_session):
 @pytest.fixture
 def company_service(db_session):
     repo = CompanyRepository(session=db_session)
-    return CompanyService(repo=repo)
+    membership_repo = MembershipRepository(session=db_session)
+    return CompanyService(repo=repo, membership_repo=membership_repo)
 
 
 @pytest.fixture

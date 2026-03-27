@@ -35,16 +35,17 @@ def get_company_repo(
     return CompanyRepository(session)
 
 
-def get_company_service(
-    repo: Annotated[CompanyRepository, Depends(get_company_repo)],
-) -> CompanyService:
-    return CompanyService(repo)
-
-
 def get_membership_repo(
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MembershipRepository:
     return MembershipRepository(session)
+
+
+def get_company_service(
+    repo: Annotated[CompanyRepository, Depends(get_company_repo)],
+    membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
+) -> CompanyService:
+    return CompanyService(repo, membership_repo)
 
 
 def get_membership_service(

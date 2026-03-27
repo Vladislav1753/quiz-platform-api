@@ -11,6 +11,7 @@ from app.schemas.membership import (
 )
 from app.schemas.user import UsersDetail
 from app.services.membership import MembershipService
+from app.models.membership import Role
 from app.api.dependencies import get_membership_service, get_current_user
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,20 @@ async def get_members(
     return await service.get_all_members(company_id, skip=skip, limit=limit)
 
 
+@membership_router.get(
+    "/companies/{company_id}/members/admins",
+    status_code=HTTPStatus.OK,
+    response_model=list[MembershipRead],
+)
+async def get_admin_members(
+    company_id: int,
+    service: Annotated[MembershipService, Depends(get_membership_service)],
+    skip: int = 0,
+    limit: int = 10,
+):
+    return await service.get_all_admins(company_id, skip=skip, limit=limit)
+
+
 @membership_router.delete(
     "/companies/{company_id}/members/me",
     status_code=HTTPStatus.NO_CONTENT,
@@ -87,6 +102,21 @@ async def remove_member(
     current_user: Annotated[UsersDetail, Depends(get_current_user)],
 ):
     await service.remove_member(company_id, user_id, current_user.id)
+
+
+@membership_router.patch(
+    "/companies/{company_id}/members/{user_id}/role",
+    status_code=HTTPStatus.OK,
+    response_model=MembershipRead,
+)
+async def change_role(
+    company_id: int,
+    user_id: int,
+    service: Annotated[MembershipService, Depends(get_membership_service)],
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    role: Role,
+):
+    return await service.change_role(company_id, user_id, current_user.id, role)
 
 
 @membership_router.get(

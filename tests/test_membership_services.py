@@ -1,5 +1,5 @@
 import pytest
-from app.models.membership import MembershipStatus
+from app.models.membership import MembershipStatus, Role
 from app.schemas.membership import MembershipBase, MembershipUpdateStatus
 from app.services.membership import MembershipService
 
@@ -286,3 +286,87 @@ async def test_get_all_members_with_pagination(
     assert len(page1) == 2
     assert len(page2) >= 1
     assert all(m.status == MembershipStatus.ACCEPTED for m in page1 + page2)
+
+
+@pytest.mark.anyio
+async def test_assign_admin(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+
+    user = await create_user()
+
+    await membership_service.invite_user(
+        MembershipBase(user_id=user.id, company_id=company.id), owner.id
+    )
+    await membership_service.respond_to_invitation(
+        user.id,
+        MembershipUpdateStatus(
+            user_id=user.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+        ),
+    )
+
+    admin = await membership_service.change_role(
+        company_id=company.id, user_id=user.id, owner_id=owner.id, role=Role.ADMIN
+    )
+
+    assert admin.role == Role.ADMIN
+
+
+@pytest.mark.anyio
+async def test_remove_admin(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+
+    user = await create_user()
+
+    await membership_service.invite_user(
+        MembershipBase(user_id=user.id, company_id=company.id), owner.id
+    )
+    await membership_service.respond_to_invitation(
+        user.id,
+        MembershipUpdateStatus(
+            user_id=user.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+        ),
+    )
+
+    admin = await membership_service.change_role(
+        company_id=company.id, user_id=user.id, owner_id=owner.id, role=Role.ADMIN
+    )
+    assert admin.role == Role.ADMIN
+
+    member = await membership_service.change_role(
+        company_id=company.id, user_id=user.id, owner_id=owner.id, role=Role.MEMBER
+    )
+    assert member.role == Role.MEMBER
+
+
+@pytest.mark.anyio
+async def test_get_admins(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+
+    for _ in range(3):
+        member = await create_user()
+        await membership_service.request_membership(company.id, member.id)
+        await membership_service.handle_membership_request(
+            owner.id,
+            MembershipUpdateStatus(
+                user_id=member.id,
+                company_id=company.id,
+                status=MembershipStatus.ACCEPTED,
+            ),
+        )
+        await membership_service.change_role(
+            company_id=company.id, user_id=member.id, owner_id=owner.id, role=Role.ADMIN
+        )
+
+    admins = await membership_service.get_all_admins(company.id)
+
+    assert len(admins) == 3
+    assert all(a.role == Role.ADMIN for a in admins)

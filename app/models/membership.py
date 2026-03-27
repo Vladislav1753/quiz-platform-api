@@ -1,7 +1,7 @@
 import enum
-from datetime import datetime, timezone
+from datetime import datetime
 from sqlalchemy.sql import func
-from sqlalchemy import ForeignKey, String, Enum, DateTime, UniqueConstraint, DateTime
+from sqlalchemy import ForeignKey, Enum, UniqueConstraint, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
@@ -12,6 +12,12 @@ class MembershipStatus(str, enum.Enum):
     REQUESTED = "requested"
     ACCEPTED = "accepted"
     DECLINED = "declined"
+
+
+class Role(str, enum.Enum):
+    MEMBER = "member"
+    ADMIN = "admin"
+    OWNER = "owner"
 
 
 class CompanyMember(Base):
@@ -30,7 +36,7 @@ class CompanyMember(Base):
         Enum(MembershipStatus), default=MembershipStatus.REQUESTED
     )
 
-    role: Mapped[str] = mapped_column(String, default="member")
+    role: Mapped[Role] = mapped_column(Enum(Role), default=Role.MEMBER)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=func.now()

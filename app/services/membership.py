@@ -1,6 +1,6 @@
 import logging
 from typing import List
-from app.models.membership import MembershipStatus, CompanyMember
+from app.models.membership import MembershipStatus, CompanyMember, Role
 from app.schemas.membership import MembershipBase, MembershipUpdateStatus
 from app.repository.membership import MembershipRepository
 from app.repository.company import CompanyRepository
@@ -13,6 +13,7 @@ from app.core.exceptions import (
     BadRequest,
     RequestNotFoundError,
     RequestAlreadyExistsError,
+    MemberNotFoundError,
 )
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,23 @@ class MembershipService:
     ):
         self.membership_repo = membership_repo
         self.company_repo = company_repo
+
+    async def change_role(
+        self, company_id: int, user_id: int, owner_id: int, role: Role
+    ) -> CompanyMember:
+        await self._check_owner_permissions(company_id, owner_id)
+
+        if role == Role.OWNER:
+            raise BadRequest("Cannot change owner")
+
+        member = await self.membership_repo.get_by_ids(user_id, company_id)
+        if not member or member.status != MembershipStatus.ACCEPTED:
+            raise MemberNotFoundError
+
+        member.role = role
+        await self.membership_repo.update(member)
+        await self.membership_repo.session.commit()
+        return member
 
     async def invite_user(
         self, data: MembershipBase, current_user_id: int
@@ -82,6 +100,11 @@ class MembershipService:
     async def get_all_members(self, company_id, skip: int = 0, limit: int = 10):
         return await self.membership_repo.get_by_company_and_status(
             company_id, MembershipStatus.ACCEPTED, skip, limit
+        )
+
+    async def get_all_admins(self, company_id, skip: int = 0, limit: int = 10):
+        return await self.membership_repo.get_by_role(
+            company_id, Role.ADMIN, skip, limit
         )
 
     async def cancel_invitation(

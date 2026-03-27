@@ -2,7 +2,9 @@ import logging
 
 from app.schemas.company import CompanyCreate, CompanyUpdate
 from app.models.company import Company
+from app.models.membership import CompanyMember, MembershipStatus, Role
 from app.repository.company import CompanyRepository
+from app.repository.membership import MembershipRepository
 from app.core.exceptions import (
     CompanyNotFoundError,
     PermissionDeniedError,
@@ -14,13 +16,21 @@ logger = logging.getLogger(__name__)
 
 
 class CompanyService:
-    def __init__(self, repo: CompanyRepository):
+    def __init__(self, repo: CompanyRepository, membership_repo: MembershipRepository):
         self.repo = repo
+        self.membership_repo = membership_repo
 
     async def create_company(self, company: CompanyCreate, owner_id: int) -> Company:
         new_company = Company(**company.model_dump(), owner_id=owner_id)
         try:
             created_company = await self.repo.create(new_company)
+            owner_membership = CompanyMember(
+                user_id=owner_id,
+                company_id=created_company.id,
+                status=MembershipStatus.ACCEPTED,
+                role=Role.OWNER,
+            )
+            await self.membership_repo.create(owner_membership)
             await self.repo.commit()
             logger.info(f"New company created: {created_company.name}")
             return created_company

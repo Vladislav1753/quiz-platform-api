@@ -40,6 +40,11 @@ class RequestNotFoundError(ObjectNotFoundError):
         super().__init__(identifier, entity_name="Membership request")
 
 
+class MemberNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name="Member")
+
+
 class ConflictError(AppBaseError):
     def __init__(self, identifier: str | int, entity_name: str = "Object"):
         self.identifier = identifier
