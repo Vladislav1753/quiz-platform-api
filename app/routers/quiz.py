@@ -1,0 +1,105 @@
+import logging
+from typing import Annotated
+from http import HTTPStatus
+from fastapi import APIRouter, Depends
+
+from app.schemas.quiz import CreateQuiz, UpdateQuiz, QuizResponse
+from app.schemas.question import CreateQuestion, QuestionResponse
+from app.schemas.user import UsersDetail
+from app.services.quiz import QuizService
+from app.api.dependencies import get_quiz_service
+from app.api.dependencies import get_current_user
+
+logger = logging.getLogger(__name__)
+
+quizzes_router = APIRouter(prefix="/quizzes", tags=["quizzes"])
+
+
+@quizzes_router.post(
+    "/company/{company_id}", status_code=HTTPStatus.CREATED, response_model=QuizResponse
+)
+async def create(
+    quiz: CreateQuiz,
+    company_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> QuizResponse:
+    return await service.create_quiz(
+        user_id=current_user.id, company_id=company_id, quiz=quiz
+    )
+
+
+@quizzes_router.get(
+    "/{quiz_id}", status_code=HTTPStatus.OK, response_model=QuizResponse
+)
+async def get(
+    quiz_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> QuizResponse:
+    return await service.get_quiz_by_id(quiz_id, current_user.id)
+
+
+@quizzes_router.get(
+    "/company/{company_id}",
+    status_code=HTTPStatus.OK,
+    response_model=list[QuizResponse],
+)
+async def get_by_company(
+    company_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+    skip: int = 0,
+    limit: int = 10,
+) -> list[QuizResponse]:
+    return await service.get_all_by_company(
+        company_id=company_id, user_id=current_user.id, skip=skip, limit=limit
+    )
+
+
+@quizzes_router.patch(
+    "/company/{company_id}/quiz/{quiz_id}",
+    status_code=HTTPStatus.OK,
+    response_model=QuizResponse,
+)
+async def update(
+    company_id: int,
+    quiz_id: int,
+    quiz_in: UpdateQuiz,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> QuizResponse:
+    return await service.update_quiz(
+        company_id=company_id, user_id=current_user.id, quiz_id=quiz_id, quiz_in=quiz_in
+    )
+
+
+@quizzes_router.delete(
+    "/company/{company_id}/quiz/{quiz_id}", status_code=HTTPStatus.NO_CONTENT
+)
+async def delete(
+    quiz_id: int,
+    company_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+):
+    await service.delete_quiz(
+        user_id=current_user.id, company_id=company_id, quiz_id=quiz_id
+    )
+    return
+
+
+@quizzes_router.post(
+    "/{quiz_id}/questions",
+    status_code=HTTPStatus.CREATED,
+    response_model=QuestionResponse,
+)
+async def add_question(
+    quiz_id: int,
+    question: CreateQuestion,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> QuestionResponse:
+    return await service.add_question(
+        user_id=current_user.id, quiz_id=quiz_id, question_in=question
+    )

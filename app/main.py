@@ -7,6 +7,9 @@ from app.routers import (
     auth_router,
     companies_router,
     membership_router,
+    quizzes_router,
+    questions_router,
+    answers_router,
 )
 from fastapi.security import HTTPBearer
 from app.core.config import settings
@@ -26,6 +29,9 @@ app.include_router(users_router)
 app.include_router(companies_router)
 app.include_router(auth_router)
 app.include_router(membership_router)
+app.include_router(quizzes_router)
+app.include_router(questions_router)
+app.include_router(answers_router)
 
 app.add_middleware(
     CORSMiddleware,

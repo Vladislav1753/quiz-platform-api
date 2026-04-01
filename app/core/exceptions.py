@@ -45,6 +45,21 @@ class MemberNotFoundError(ObjectNotFoundError):
         super().__init__(identifier, entity_name="Member")
 
 
+class QuizNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name="Quiz")
+
+
+class QuestionNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name="Question")
+
+
+class AnswerNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name="Answer")
+
+
 class ConflictError(AppBaseError):
     def __init__(self, identifier: str | int, entity_name: str = "Object"):
         self.identifier = identifier

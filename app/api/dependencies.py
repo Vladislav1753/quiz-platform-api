@@ -12,10 +12,14 @@ from app.models.user import User
 from app.repository.user import UserRepository
 from app.repository.company import CompanyRepository
 from app.repository.membership import MembershipRepository
+from app.repository.quiz import QuizRepository
+from app.repository.question import QuestionRepository
+from app.repository.answer import AnswerRepository
 from app.services.user import UserService
 from app.services.auth import AuthService
 from app.services.company import CompanyService
 from app.services.membership import MembershipService
+from app.services.quiz import QuizService
 from app.core.exceptions import UserNotFoundError
 
 jwks_client = PyJWKClient(settings.jwks_url)
@@ -41,6 +45,24 @@ def get_membership_repo(
     return MembershipRepository(session)
 
 
+def get_quiz_repo(
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> QuizRepository:
+    return QuizRepository(session)
+
+
+def get_question_repo(
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> QuestionRepository:
+    return QuestionRepository(session)
+
+
+def get_answer_repo(
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> AnswerRepository:
+    return AnswerRepository(session)
+
+
 def get_company_service(
     repo: Annotated[CompanyRepository, Depends(get_company_repo)],
     membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
@@ -59,6 +81,15 @@ def get_auth_service(
     user_service: Annotated[UserService, Depends(get_service)],
 ) -> AuthService:
     return AuthService(user_service)
+
+
+def get_quiz_service(
+    repo: Annotated[QuizRepository, Depends(get_quiz_repo)],
+    membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
+    question_repo: Annotated[QuestionRepository, Depends(get_question_repo)],
+    answer_repo: Annotated[AnswerRepository, Depends(get_answer_repo)],
+) -> QuizService:
+    return QuizService(repo, membership_repo, question_repo, answer_repo)
 
 
 security_scheme = HTTPBearer()

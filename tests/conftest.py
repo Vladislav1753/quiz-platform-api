@@ -5,6 +5,10 @@ from app.core.config import dbconfig
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.db.database import get_db
 from app.models.user import Base
+from app.repository.quiz import QuizRepository
+from app.repository.question import QuestionRepository
+from app.repository.answer import AnswerRepository
+from app.services.quiz import QuizService
 from app.services.user import UserService
 from app.services.company import CompanyService
 from app.services.auth import AuthService
@@ -13,7 +17,7 @@ from app.repository.user import UserRepository
 from app.repository.company import CompanyRepository
 from app.repository.membership import MembershipRepository
 from app.api.dependencies import get_current_user
-from tests.utils import generate_signup_data, generate_company_data
+from tests.utils import generate_signup_data, generate_company_data, generate_quiz_data
 
 test_engine = create_async_engine(dbconfig.db_url, echo=True)
 TestSessionLocal = async_sessionmaker(
@@ -55,6 +59,20 @@ def auth_service(db_session):
     repo = UserRepository(session=db_session)
     user_service = UserService(repo=repo)
     return AuthService(user_service=user_service)
+
+
+@pytest.fixture
+def quiz_service(db_session):
+    repo = QuizRepository(session=db_session)
+    membership_repo = MembershipRepository(session=db_session)
+    question_repo = QuestionRepository(session=db_session)
+    answer_repo = AnswerRepository(session=db_session)
+    return QuizService(
+        repo=repo,
+        membership_repo=membership_repo,
+        question_repo=question_repo,
+        answer_repo=answer_repo,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -116,6 +134,27 @@ def create_company(company_service, create_user):
             owner_id = user.id
         return await company_service.create_company(
             generate_company_data(), owner_id=owner_id
+        )
+
+    return _create
+
+
+@pytest.fixture
+def create_quiz(quiz_service, create_company, create_user):
+    async def _create(user_id=None, company_id=None, quiz_data=None):
+        if user_id is None:
+            user = await create_user()
+            user_id = user.id
+
+        if company_id is None:
+            company = await create_company(owner_id=user_id)
+            company_id = company.id
+
+        if quiz_data is None:
+            quiz_data = generate_quiz_data()
+
+        return await quiz_service.create_quiz(
+            user_id=user_id, company_id=company_id, quiz=quiz_data
         )
 
     return _create
