@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional
 from app.schemas.answer import (
     Answer,
@@ -18,7 +18,7 @@ class Question(BaseModel):
                 return answers
         raise ValueError
 
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict(from_attributes=True)
 
 
 CreateQuestion = Question
@@ -26,7 +26,7 @@ CreateQuestion = Question
 
 class UpdateQuestion(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=255)
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict(from_attributes=True)
 
 
 class QuestionResponse(BaseModel):

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
 from app.schemas.question import Question, QuestionResponse
 
@@ -28,4 +28,4 @@ class QuizResponse(BaseModel):
     frequency: int
     questions: list[QuestionResponse]
 
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict(from_attributes=True)

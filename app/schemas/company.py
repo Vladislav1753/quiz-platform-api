@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
 
 
@@ -21,4 +21,4 @@ class CompanyUpdate(BaseModel):
 class CompanyDetail(CompanyBase):
     id: int
     owner_id: int
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict(from_attributes=True)

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, ConfigDict
 from typing import Optional
 
 
@@ -25,9 +25,9 @@ class UsersDetail(UserBase):
     id: int
     is_active: bool
 
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict()
 
 
 class UserRead(UserBase):
     id: int
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict()
