@@ -1,3 +1,18 @@
+from enum import Enum
+
+
+class EntityName(str, Enum):
+    USER = "User"
+    COMPANY = "Company"
+    INVITATION = "Invitation"
+    MEMBERSHIP_REQUEST = "Membership request"
+    MEMBER = "Member"
+    QUIZ = "Quiz"
+    QUESTION = "Question"
+    ANSWER = "Answer"
+    QUIZ_ATTEMPT = "Quiz attempt"
+
+
 class AppBaseError(Exception):
     message = "An unexpected error occurred"
 
@@ -13,7 +28,9 @@ class BadRequest(AppBaseError):
 
 
 class ObjectNotFoundError(AppBaseError):
-    def __init__(self, identifier: str | int, entity_name: str = "Object"):
+    def __init__(
+        self, identifier: str | int, entity_name: EntityName = EntityName.USER
+    ):
         self.identifier = identifier
         self.entity_name = entity_name
         self.message = f"{entity_name} {identifier} not found"
@@ -22,46 +39,53 @@ class ObjectNotFoundError(AppBaseError):
 
 class UserNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="User")
+        super().__init__(identifier, entity_name=EntityName.USER)
 
 
 class CompanyNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="Company")
+        super().__init__(identifier, entity_name=EntityName.COMPANY)
 
 
 class InvitationNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="Invitation")
+        super().__init__(identifier, entity_name=EntityName.INVITATION)
 
 
 class RequestNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="Membership request")
+        super().__init__(identifier, entity_name=EntityName.MEMBERSHIP_REQUEST)
 
 
 class MemberNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="Member")
+        super().__init__(identifier, entity_name=EntityName.MEMBER)
 
 
 class QuizNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="Quiz")
+        super().__init__(identifier, entity_name=EntityName.QUIZ)
 
 
 class QuestionNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="Question")
+        super().__init__(identifier, entity_name=EntityName.QUESTION)
 
 
 class AnswerNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
-        super().__init__(identifier, entity_name="Answer")
+        super().__init__(identifier, entity_name=EntityName.ANSWER)
+
+
+class QuizAttemptNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name=EntityName.QUIZ_ATTEMPT)
 
 
 class ConflictError(AppBaseError):
-    def __init__(self, identifier: str | int, entity_name: str = "Object"):
+    def __init__(
+        self, identifier: str | int, entity_name: EntityName = EntityName.USER
+    ):
         self.identifier = identifier
         self.entity_name = entity_name
         self.message = f"{entity_name} with {identifier} already exists"
@@ -71,25 +95,25 @@ class ConflictError(AppBaseError):
 class UserAlreadyExistsError(ConflictError):
     def __init__(self, identifier: str = ""):
         self.identifier = identifier
-        super().__init__(identifier, entity_name="User")
+        super().__init__(identifier, entity_name=EntityName.USER)
 
 
 class CompanyAlreadyExistsError(ConflictError):
     def __init__(self, identifier: str):
         self.identifier = identifier
-        super().__init__(identifier, entity_name="Company")
+        super().__init__(identifier, entity_name=EntityName.COMPANY)
 
 
 class InvitationAlreadyExistsError(ConflictError):
     def __init__(self, identifier: str):
         self.identifier = identifier
-        super().__init__(identifier, entity_name="Invitation")
+        super().__init__(identifier, entity_name=EntityName.INVITATION)
 
 
 class RequestAlreadyExistsError(ConflictError):
     def __init__(self, identifier: str):
         self.identifier = identifier
-        super().__init__(identifier, entity_name="Request")
+        super().__init__(identifier, entity_name=EntityName.MEMBERSHIP_REQUEST)
 
 
 class DBError(AppBaseError):

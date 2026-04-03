@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.database import get_db
 from app.models.user import User
+from app.repository.quiz_attempt import QuizAttemptRepository
 from app.repository.user import UserRepository
 from app.repository.company import CompanyRepository
 from app.repository.membership import MembershipRepository
@@ -51,6 +52,12 @@ def get_quiz_repo(
     return QuizRepository(session)
 
 
+def get_quiz_attempt_repo(
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> QuizAttemptRepository:
+    return QuizAttemptRepository(session)
+
+
 def get_question_repo(
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> QuestionRepository:
@@ -88,8 +95,11 @@ def get_quiz_service(
     membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
     question_repo: Annotated[QuestionRepository, Depends(get_question_repo)],
     answer_repo: Annotated[AnswerRepository, Depends(get_answer_repo)],
+    quiz_attempt_repo: Annotated[QuizAttemptRepository, Depends(get_quiz_attempt_repo)],
 ) -> QuizService:
-    return QuizService(repo, membership_repo, question_repo, answer_repo)
+    return QuizService(
+        repo, membership_repo, question_repo, answer_repo, quiz_attempt_repo
+    )
 
 
 security_scheme = HTTPBearer()

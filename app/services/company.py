@@ -34,7 +34,10 @@ class CompanyService:
             await self.repo.commit()
             logger.info(f"New company created: {created_company.name}")
             return created_company
-        except (DBError, CompanyAlreadyExistsError):
+        except (DBError, CompanyAlreadyExistsError) as e:
+            logger.error(
+                f"Failed to create company '{new_company.name}': {e}", exc_info=True
+            )
             await self.repo.rollback()
             raise
 
@@ -75,7 +78,8 @@ class CompanyService:
             await self.repo.commit()
             logger.info(f"Company updated: {updated_company.name}")
             return updated_company
-        except DBError:
+        except DBError as e:
+            logger.error(f"Failed to update company id={id}: {e}", exc_info=True)
             await self.repo.rollback()
             raise
 
@@ -93,6 +97,7 @@ class CompanyService:
             await self.repo.commit()
             logger.info(f"Company deleted: {company.name}")
             return True
-        except DBError:
+        except DBError as e:
+            logger.error(f"Failed to delete company id={id}: {e}", exc_info=True)
             await self.repo.rollback()
             raise

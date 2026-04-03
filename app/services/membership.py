@@ -38,10 +38,17 @@ class MembershipService:
         if not member or member.status != MembershipStatus.ACCEPTED:
             raise MemberNotFoundError
 
-        member.role = role
-        await self.membership_repo.update(member)
-        await self.membership_repo.session.commit()
-        return member
+        try:
+            member.role = role
+            await self.membership_repo.update(member)
+            await self.membership_repo.session.commit()
+            return member
+        except DBError as e:
+            logger.error(
+                f"Failed to change the role of user id={user_id}: {e}", exc_info=True
+            )
+            await self.membership_repo.rollback()
+            raise
 
     async def invite_user(
         self, data: MembershipBase, current_user_id: int
@@ -67,7 +74,11 @@ class MembershipService:
             result = await self.membership_repo.create(new_invite)
             await self.membership_repo.session.commit()
             return result
-        except DBError:
+        except DBError as e:
+            logger.error(
+                f"Failed to invite user id={data.user_id} to company id={data.company_id}: {e}",
+                exc_info=True,
+            )
             await self.membership_repo.rollback()
             raise
 
@@ -124,7 +135,11 @@ class MembershipService:
         try:
             await self.membership_repo.delete(membership)
             await self.membership_repo.session.commit()
-        except DBError:
+        except DBError as e:
+            logger.error(
+                f"Failed to cancel invitation for user id={target_user_id} in company id={company_id}: {e}",
+                exc_info=True,
+            )
             await self.membership_repo.rollback()
             raise
 
@@ -145,10 +160,18 @@ class MembershipService:
         if data.status not in (MembershipStatus.ACCEPTED, MembershipStatus.DECLINED):
             raise BadRequest("Status must be accepted or declined")
 
-        membership.status = data.status
-        await self.membership_repo.update(membership)
-        await self.membership_repo.session.commit()
-        return membership
+        try:
+            membership.status = data.status
+            await self.membership_repo.update(membership)
+            await self.membership_repo.session.commit()
+            return membership
+        except DBError as e:
+            logger.error(
+                f"Failed to handle membership request of user id={data.user_id}: {e}",
+                exc_info=True,
+            )
+            await self.membership_repo.rollback()
+            raise
 
     async def remove_member(
         self, company_id: int, target_user_id: int, current_user_id: int
@@ -168,7 +191,11 @@ class MembershipService:
         try:
             await self.membership_repo.delete(membership)
             await self.membership_repo.session.commit()
-        except DBError:
+        except DBError as e:
+            logger.error(
+                f"Failed to remove member id={target_user_id} from company id={company_id}: {e}",
+                exc_info=True,
+            )
             await self.membership_repo.rollback()
             raise
 
@@ -193,7 +220,11 @@ class MembershipService:
             result = await self.membership_repo.create(new_request)
             await self.membership_repo.session.commit()
             return result
-        except DBError:
+        except DBError as e:
+            logger.error(
+                f"Failed to create membership request for user id={current_user_id} in company id={company_id}: {e}",
+                exc_info=True,
+            )
             await self.membership_repo.rollback()
             raise
 
@@ -205,7 +236,11 @@ class MembershipService:
         try:
             await self.membership_repo.delete(membership)
             await self.membership_repo.session.commit()
-        except DBError:
+        except DBError as e:
+            logger.error(
+                f"Failed to cancel membership request for user id={current_user_id} in company id={company_id}: {e}",
+                exc_info=True,
+            )
             await self.membership_repo.rollback()
             raise
 
@@ -230,7 +265,11 @@ class MembershipService:
             await self.membership_repo.update(membership)
             await self.membership_repo.session.commit()
             return membership
-        except DBError:
+        except DBError as e:
+            logger.error(
+                f"Failed to respond to invitation for user id={current_user_id} in company id={data.company_id}: {e}",
+                exc_info=True,
+            )
             await self.membership_repo.rollback()
             raise
 
@@ -242,7 +281,11 @@ class MembershipService:
         try:
             await self.membership_repo.delete(membership)
             await self.membership_repo.session.commit()
-        except DBError:
+        except DBError as e:
+            logger.error(
+                f"Failed to process leave for user id={current_user_id} in company id={company_id}: {e}",
+                exc_info=True,
+            )
             await self.membership_repo.rollback()
             raise
 

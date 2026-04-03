@@ -32,7 +32,10 @@ class UserService:
             await self.repo.commit()
             logger.info(f"New user created: {new_user.username}")
             return created_user
-        except (UserAlreadyExistsError, DBError):
+        except (UserAlreadyExistsError, DBError) as e:
+            logger.error(
+                f"Failed to create user '{new_user.username}': {e}", exc_info=True
+            )
             await self.repo.rollback()
             raise
 
@@ -47,7 +50,10 @@ class UserService:
             await self.repo.commit()
             logger.info(f"New user from third party created: {new_user.username}")
             return created_user
-        except (UserAlreadyExistsError, DBError):
+        except (UserAlreadyExistsError, DBError) as e:
+            logger.error(
+                f"Failed to create social user '{new_user.email}': {e}", exc_info=True
+            )
             await self.repo.rollback()
             raise
 
@@ -86,7 +92,8 @@ class UserService:
             await self.repo.commit()
             logger.info(f"User updated: {updated_user.username}")
             return updated_user
-        except DBError:
+        except DBError as e:
+            logger.error(f"Failed to update user id={user_id}: {e}", exc_info=True)
             await self.repo.rollback()
             raise
 
@@ -100,6 +107,7 @@ class UserService:
             await self.repo.commit()
             logger.info(f"User deleted: {user.username}")
             return True
-        except DBError:
+        except DBError as e:
+            logger.error(f"Failed to delete user id={user_id}: {e}", exc_info=True)
             await self.repo.rollback()
             raise

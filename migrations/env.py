@@ -13,6 +13,8 @@ from app.models.membership import CompanyMember
 from app.models.quiz import Quiz
 from app.models.question import Question
 from app.models.answer import Answer
+from app.models.user_answer import UserAnswer
+from app.models.quiz_attempt import QuizAttempt
 from app.db.database import Base
 from app.core.config import dbconfig
 

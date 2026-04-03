@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 
 from app.schemas.quiz import CreateQuiz, UpdateQuiz, QuizResponse
 from app.schemas.question import CreateQuestion, QuestionResponse
+from app.schemas.quiz_attempt import QuizSubmission, QuizAttemptResponse
 from app.schemas.user import UsersDetail
 from app.services.quiz import QuizService
 from app.api.dependencies import get_quiz_service
@@ -26,6 +27,56 @@ async def create(
 ) -> QuizResponse:
     return await service.create_quiz(
         user_id=current_user.id, company_id=company_id, quiz=quiz
+    )
+
+
+@quizzes_router.post(
+    "/company/{company_id}/quiz/{quiz_id}/submit",
+    status_code=HTTPStatus.OK,
+    response_model=QuizAttemptResponse,
+)
+async def submit_quiz(
+    company_id: int,
+    quiz_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    quiz_attempt: QuizSubmission,
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> QuizAttemptResponse:
+    return await service.submit_quiz(
+        user_id=current_user.id,
+        quiz_id=quiz_id,
+        company_id=company_id,
+        quiz_attempt=quiz_attempt,
+    )
+
+
+@quizzes_router.get(
+    "/company/{company_id}/user/score",
+    status_code=HTTPStatus.OK,
+    response_model=float,
+)
+async def get_score_in_company(
+    company_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> float:
+    return await service.count_score_in_company(
+        user_id=current_user.id,
+        company_id=company_id,
+    )
+
+
+@quizzes_router.get(
+    "/user/score",
+    status_code=HTTPStatus.OK,
+    response_model=float,
+)
+async def get_global_score(
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> float:
+    return await service.count_score_global(
+        user_id=current_user.id,
     )
 
 

@@ -19,14 +19,12 @@ class QuizRepository:
     async def rollback(self):
         await self.session.rollback()
 
+    @handle_db_error
     async def create(self, quiz: Quiz) -> Quiz:
-        try:
-            self.session.add(quiz)
-            await self.session.flush()
-            await self.session.refresh(quiz)
-            return quiz
-        except SQLAlchemyError:
-            raise DBError()
+        self.session.add(quiz)
+        await self.session.flush()
+        await self.session.refresh(quiz)
+        return quiz
 
     @handle_db_error
     async def get_by_id(self, id: int) -> Quiz | None:

@@ -8,6 +8,7 @@ from app.models.user import Base
 from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
+from app.repository.quiz_attempt import QuizAttemptRepository
 from app.services.quiz import QuizService
 from app.services.user import UserService
 from app.services.company import CompanyService
@@ -67,11 +68,13 @@ def quiz_service(db_session):
     membership_repo = MembershipRepository(session=db_session)
     question_repo = QuestionRepository(session=db_session)
     answer_repo = AnswerRepository(session=db_session)
+    quiz_attempt_repo = QuizAttemptRepository(session=db_session)
     return QuizService(
         repo=repo,
         membership_repo=membership_repo,
         question_repo=question_repo,
         answer_repo=answer_repo,
+        quiz_attempt_repo=quiz_attempt_repo,
     )
 
 

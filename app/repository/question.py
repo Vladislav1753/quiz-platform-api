@@ -29,14 +29,12 @@ class QuestionRepository:
         result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
+    @handle_db_error
     async def create(self, question: Question) -> Question:
-        try:
-            self.session.add(question)
-            await self.session.flush()
-            await self.session.refresh(question)
-            return question
-        except SQLAlchemyError:
-            raise DBError()
+        self.session.add(question)
+        await self.session.flush()
+        await self.session.refresh(question)
+        return question
 
     @handle_db_error
     async def update(self, question: Question) -> Question:

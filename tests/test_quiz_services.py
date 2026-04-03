@@ -1,7 +1,10 @@
 import pytest
+
+from app.core.exceptions import PermissionDeniedError, BadRequest
 from app.schemas.answer import UpdateAnswer
 from app.schemas.question import UpdateQuestion
 from app.schemas.quiz import UpdateQuiz
+from app.schemas.quiz_attempt import QuizSubmission, SubmitAnswer
 from app.services.quiz import QuizService
 from tests.utils import generate_quiz_data
 
@@ -126,3 +129,164 @@ async def test_update_quiz(quiz_service: QuizService, create_user, create_compan
     )
 
     assert updated_a1.answer == "Option A changed"
+
+
+@pytest.mark.anyio
+async def test_submit_quiz(quiz_service: QuizService, create_user, create_company):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    submission = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[0].answers[0].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[1].id,
+            ),
+        ]
+    )
+
+    result = await quiz_service.submit_quiz(
+        user_id=user.id, quiz_id=quiz.id, company_id=company.id, quiz_attempt=submission
+    )
+
+    assert result.id is not None
+    assert result.quiz_id == quiz.id
+    assert result.user_id == user.id
+    assert result.company_id == company.id
+    assert result.took_at is not None
+    assert result.score == 1.0
+    assert len(result.answers) == 2
+
+
+@pytest.mark.anyio
+async def test_submit_quiz_wrong_score(
+    quiz_service: QuizService, create_user, create_company
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    submission = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[0].answers[1].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[0].id,
+            ),
+        ]
+    )
+
+    result = await quiz_service.submit_quiz(
+        user_id=user.id, quiz_id=quiz.id, company_id=company.id, quiz_attempt=submission
+    )
+
+    assert result.score == 0.0
+
+
+@pytest.mark.anyio
+async def test_count_score_in_company(
+    quiz_service: QuizService, create_user, create_company
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    all_correct = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[0].answers[0].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[1].id,
+            ),
+        ]
+    )
+    all_wrong = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[0].answers[1].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[0].id,
+            ),
+        ]
+    )
+
+    await quiz_service.submit_quiz(
+        user_id=user.id,
+        quiz_id=quiz.id,
+        company_id=company.id,
+        quiz_attempt=all_correct,
+    )
+    await quiz_service.submit_quiz(
+        user_id=user.id, quiz_id=quiz.id, company_id=company.id, quiz_attempt=all_wrong
+    )
+
+    score = await quiz_service.count_score_in_company(
+        user_id=user.id, company_id=company.id
+    )
+    assert score == 0.5
+
+
+@pytest.mark.anyio
+async def test_count_score_global(
+    quiz_service: QuizService, create_user, create_company
+):
+    user = await create_user()
+    company1 = await create_company(owner_id=user.id)
+    company2 = await create_company(owner_id=user.id)
+
+    quiz1 = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company1.id, quiz=generate_quiz_data()
+    )
+    quiz2 = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company2.id, quiz=generate_quiz_data()
+    )
+
+    all_correct = lambda q: QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=q.questions[0].id, answer_id=q.questions[0].answers[0].id
+            ),
+            SubmitAnswer(
+                question_id=q.questions[1].id, answer_id=q.questions[1].answers[1].id
+            ),
+        ]
+    )
+
+    await quiz_service.submit_quiz(
+        user_id=user.id,
+        quiz_id=quiz1.id,
+        company_id=company1.id,
+        quiz_attempt=all_correct(quiz1),
+    )
+    await quiz_service.submit_quiz(
+        user_id=user.id,
+        quiz_id=quiz2.id,
+        company_id=company2.id,
+        quiz_attempt=all_correct(quiz2),
+    )
+
+    score = await quiz_service.count_score_global(user_id=user.id)
+    assert score == 1.0
