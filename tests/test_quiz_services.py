@@ -1,10 +1,15 @@
 import pytest
+from datetime import datetime, timezone
 
-from app.core.exceptions import PermissionDeniedError, BadRequest
+from app.core.exceptions import (
+    PermissionDeniedError,
+    BadRequest,
+    RedisCacheNotFoundError,
+)
 from app.schemas.answer import UpdateAnswer
 from app.schemas.question import UpdateQuestion
 from app.schemas.quiz import UpdateQuiz
-from app.schemas.quiz_attempt import QuizSubmission, SubmitAnswer
+from app.schemas.quiz_attempt import QuizSubmission, SubmitAnswer, QuizAttemptResponse
 from app.services.quiz import QuizService
 from tests.utils import generate_quiz_data
 
@@ -290,3 +295,93 @@ async def test_count_score_global(
 
     score = await quiz_service.count_score_global(user_id=user.id)
     assert score == 1.0
+
+
+@pytest.mark.anyio
+async def test_get_attempt_cache_hit(quiz_service, mock_redis_service):
+    cached = QuizAttemptResponse(
+        id=999,
+        quiz_id=1,
+        user_id=1,
+        company_id=1,
+        took_at=datetime.now(timezone.utc),
+        score=1.0,
+        answers=[],
+    )
+
+    mock_redis_service.get_quiz_attempt.side_effect = None
+    mock_redis_service.get_quiz_attempt.return_value = cached
+
+    result = await quiz_service.get_attempt_by_id(attempt_id=999, user_id=1)
+
+    assert result == cached
+    mock_redis_service.get_quiz_attempt.assert_awaited_once_with(999)
+
+
+@pytest.mark.anyio
+async def test_get_attempt_cache_miss(
+    quiz_service, mock_redis_service, create_user, create_company
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    submission = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[0].answers[0].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[1].id,
+            ),
+        ]
+    )
+    attempt = await quiz_service.submit_quiz(
+        user_id=user.id, quiz_id=quiz.id, company_id=company.id, quiz_attempt=submission
+    )
+
+    mock_redis_service.get_quiz_attempt.side_effect = RedisCacheNotFoundError(
+        key=f"quiz_attempt:{attempt.id}"
+    )
+
+    result = await quiz_service.get_attempt_by_id(
+        attempt_id=attempt.id, user_id=user.id
+    )
+
+    assert result.id == attempt.id
+    assert result.score == attempt.score
+
+    @pytest.mark.anyio
+    async def test_submit_quiz_stores_in_redis(
+        quiz_service, mock_redis_service, create_user, create_company
+    ):
+        user = await create_user()
+        company = await create_company(owner_id=user.id)
+        quiz = await quiz_service.create_quiz(
+            user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+        )
+
+        submission = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[0].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[1].id,
+                ),
+            ]
+        )
+        result = await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=submission,
+        )
+
+        mock_redis_service.store_quiz_attempt.assert_awaited_once_with(result)

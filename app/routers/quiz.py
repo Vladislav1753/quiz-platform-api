@@ -51,6 +51,21 @@ async def submit_quiz(
 
 
 @quizzes_router.get(
+    "/attempts/{attempt_id}",
+    status_code=HTTPStatus.OK,
+    response_model=QuizAttemptResponse,
+)
+async def get_quiz_attempt(
+    attempt_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+) -> QuizAttemptResponse:
+    return await service.get_attempt_by_id(
+        attempt_id=attempt_id, user_id=current_user.id
+    )
+
+
+@quizzes_router.get(
     "/company/{company_id}/user/score",
     status_code=HTTPStatus.OK,
     response_model=float,

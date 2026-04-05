@@ -27,6 +27,17 @@ class BadRequest(AppBaseError):
         super().__init__(self.message)
 
 
+class RedisError(AppBaseError):
+    def __init__(self, message: str = None):
+        self.message = message
+        super().__init__(self.message)
+
+
+class RedisCacheNotFoundError(RedisError):
+    def __init__(self, key: str):
+        super().__init__(f"Cache key '{key}' not found")
+
+
 class ObjectNotFoundError(AppBaseError):
     def __init__(
         self, identifier: str | int, entity_name: EntityName = EntityName.USER

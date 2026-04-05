@@ -1,5 +1,7 @@
 import logging
 
+from redis.asyncio import Redis
+
 from app.models.answer import Answer
 from app.models.membership import Role
 from app.models.question import Question
@@ -19,12 +21,14 @@ from app.core.exceptions import (
     AnswerNotFoundError,
     QuizAttemptNotFoundError,
     BadRequest,
+    RedisCacheNotFoundError,
 )
 from app.repository.membership import MembershipRepository
 from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
 from app.schemas.quiz_attempt import QuizSubmission, QuizAttemptResponse
+from app.services.redis import RedisService
 
 logger = logging.getLogger(__name__)
 
@@ -37,12 +41,14 @@ class QuizService:
         question_repo: QuestionRepository,
         answer_repo: AnswerRepository,
         quiz_attempt_repo: QuizAttemptRepository,
+        redis_service: RedisService,
     ):
         self.repo = repo
         self.membership_repo = membership_repo
         self.question_repo = question_repo
         self.answer_repo = answer_repo
         self.quiz_attempt_repo = quiz_attempt_repo
+        self.redis_service = redis_service
 
     async def create_quiz(
         self, user_id: int, company_id: int, quiz: CreateQuiz
@@ -279,11 +285,21 @@ class QuizService:
             await self.answer_repo.rollback()
             raise
 
-    async def get_attempt_by_id(self, attempt_id: int) -> QuizAttemptResponse:
-        quiz_attempt = await self.quiz_attempt_repo.get_by_id(id=attempt_id)
-        if not quiz_attempt:
-            raise QuizAttemptNotFoundError(attempt_id)
-        return QuizAttemptResponse.model_validate(quiz_attempt)
+    async def get_attempt_by_id(
+        self, attempt_id: int, user_id: int
+    ) -> QuizAttemptResponse:
+        try:
+            quiz_attempt = await self.redis_service.get_quiz_attempt(attempt_id)
+            if user_id != quiz_attempt.user_id:
+                await self._check_permissions(quiz_attempt.company_id, user_id)
+            return quiz_attempt
+        except RedisCacheNotFoundError:
+            quiz_attempt = await self.quiz_attempt_repo.get_by_id(id=attempt_id)
+            if not quiz_attempt:
+                raise QuizAttemptNotFoundError(attempt_id)
+            if user_id != quiz_attempt.user_id:
+                await self._check_permissions(quiz_attempt.company_id, user_id)
+            return QuizAttemptResponse.model_validate(quiz_attempt)
 
     async def submit_quiz(
         self, user_id: int, quiz_id: int, company_id, quiz_attempt: QuizSubmission
@@ -342,7 +358,9 @@ class QuizService:
             submitted_quiz = await self.quiz_attempt_repo.create(attempt)
             await self.quiz_attempt_repo.commit()
             logger.info(f"Quiz attempt submitted: {submitted_quiz.took_at}")
-            return await self.get_attempt_by_id(submitted_quiz.id)
+            result = await self.get_attempt_by_id(submitted_quiz.id, user_id)
+            await self.redis_service.store_quiz_attempt(result)
+            return result
         except DBError as e:
             logger.error(
                 f"Failed to submit quiz attempt for user id={user_id}, quiz id={quiz_id}: {e}",

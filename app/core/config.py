@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 class RedisConfig(BaseSettings):
     redis_host: str = "localhost"
     redis_port: int = 6379
+    redis_ttl: int = 172800
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

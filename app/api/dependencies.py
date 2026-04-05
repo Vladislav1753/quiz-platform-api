@@ -5,9 +5,11 @@ from fastapi.security import (
     HTTPBearer,
     HTTPAuthorizationCredentials,
 )
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.database import get_db
+from app.db.redis import get_redis
 from app.models.user import User
 from app.repository.quiz_attempt import QuizAttemptRepository
 from app.repository.user import UserRepository
@@ -16,6 +18,7 @@ from app.repository.membership import MembershipRepository
 from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
+from app.services.redis import RedisService
 from app.services.user import UserService
 from app.services.auth import AuthService
 from app.services.company import CompanyService
@@ -90,15 +93,27 @@ def get_auth_service(
     return AuthService(user_service)
 
 
+def get_redis_service(redis: Annotated[Redis, Depends(get_redis)]) -> RedisService:
+    return RedisService(
+        redis=redis,
+    )
+
+
 def get_quiz_service(
     repo: Annotated[QuizRepository, Depends(get_quiz_repo)],
     membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
     question_repo: Annotated[QuestionRepository, Depends(get_question_repo)],
     answer_repo: Annotated[AnswerRepository, Depends(get_answer_repo)],
     quiz_attempt_repo: Annotated[QuizAttemptRepository, Depends(get_quiz_attempt_repo)],
+    redis_service: Annotated[RedisService, Depends(get_redis_service)],
 ) -> QuizService:
     return QuizService(
-        repo, membership_repo, question_repo, answer_repo, quiz_attempt_repo
+        repo,
+        membership_repo,
+        question_repo,
+        answer_repo,
+        quiz_attempt_repo,
+        redis_service,
     )
 
 

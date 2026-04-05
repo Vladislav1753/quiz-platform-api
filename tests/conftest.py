@@ -1,8 +1,10 @@
 import pytest
 from httpx import AsyncClient, ASGITransport
+from unittest.mock import AsyncMock
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from app.core.exceptions import RedisCacheNotFoundError
 from app.main import app
 from app.core.config import dbconfig
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.db.database import get_db
 from app.models.user import Base
 from app.repository.quiz import QuizRepository
@@ -10,6 +12,7 @@ from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
 from app.repository.quiz_attempt import QuizAttemptRepository
 from app.services.quiz import QuizService
+from app.services.redis import RedisService
 from app.services.user import UserService
 from app.services.company import CompanyService
 from app.services.auth import AuthService
@@ -24,6 +27,16 @@ test_engine = create_async_engine(dbconfig.db_url, echo=True)
 TestSessionLocal = async_sessionmaker(
     test_engine, class_=AsyncSession, expire_on_commit=False
 )
+
+
+@pytest.fixture
+def mock_redis_service():
+    service = AsyncMock()
+    service.store_quiz_attempt = AsyncMock(return_value=True)
+    service.get_quiz_attempt = AsyncMock(
+        side_effect=RedisCacheNotFoundError(key="quiz_attempt:1")
+    )
+    return service
 
 
 @pytest.fixture
@@ -63,18 +76,20 @@ def auth_service(db_session):
 
 
 @pytest.fixture
-def quiz_service(db_session):
+def quiz_service(db_session, mock_redis_service):
     repo = QuizRepository(session=db_session)
     membership_repo = MembershipRepository(session=db_session)
     question_repo = QuestionRepository(session=db_session)
     answer_repo = AnswerRepository(session=db_session)
     quiz_attempt_repo = QuizAttemptRepository(session=db_session)
+    redis_service = mock_redis_service
     return QuizService(
         repo=repo,
         membership_repo=membership_repo,
         question_repo=question_repo,
         answer_repo=answer_repo,
         quiz_attempt_repo=quiz_attempt_repo,
+        redis_service=redis_service,
     )
 
 
