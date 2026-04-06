@@ -11,6 +11,7 @@ from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
 from app.repository.quiz_attempt import QuizAttemptRepository
+from app.services.export import ExportService
 from app.services.quiz import QuizService
 from app.services.redis import RedisService
 from app.services.user import UserService
@@ -90,6 +91,15 @@ def quiz_service(db_session, mock_redis_service):
         answer_repo=answer_repo,
         quiz_attempt_repo=quiz_attempt_repo,
         redis_service=redis_service,
+    )
+
+
+@pytest.fixture
+def export_service(db_session, mock_redis_service):
+    return ExportService(
+        repo=QuizRepository(session=db_session),
+        membership_repo=MembershipRepository(session=db_session),
+        redis_service=mock_redis_service,
     )
 
 

@@ -18,6 +18,7 @@ from app.repository.membership import MembershipRepository
 from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
+from app.services.export import ExportService
 from app.services.redis import RedisService
 from app.services.user import UserService
 from app.services.auth import AuthService
@@ -113,6 +114,18 @@ def get_quiz_service(
         question_repo,
         answer_repo,
         quiz_attempt_repo,
+        redis_service,
+    )
+
+
+def get_export_service(
+    repo: Annotated[QuizRepository, Depends(get_quiz_repo)],
+    membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
+    redis_service: Annotated[RedisService, Depends(get_redis_service)],
+) -> ExportService:
+    return ExportService(
+        repo,
+        membership_repo,
         redis_service,
     )
 

@@ -374,7 +374,7 @@ class QuizService:
         total_questions = 0
 
         await self._check_member(company_id, user_id)
-        quiz_attempts = await self.quiz_attempt_repo.get_by_user_and_company_id(
+        quiz_attempts = await self.quiz_attempt_repo.get_all_by_user_and_company_id(
             user_id=user_id, company_id=company_id
         )
 
