@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.db.database import get_db
 from app.db.redis import get_redis
 from app.models.user import User
+from app.repository.notification import NotificationRepository
 from app.repository.quiz_attempt import QuizAttemptRepository
 from app.repository.user import UserRepository
 from app.repository.company import CompanyRepository
@@ -19,6 +20,7 @@ from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
 from app.services.export import ExportService
+from app.services.notification import NotificationService
 from app.services.redis import RedisService
 from app.services.user import UserService
 from app.services.auth import AuthService
@@ -74,6 +76,12 @@ def get_answer_repo(
     return AnswerRepository(session)
 
 
+def get_notification_repo(
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> NotificationRepository:
+    return NotificationRepository(session)
+
+
 def get_company_service(
     repo: Annotated[CompanyRepository, Depends(get_company_repo)],
     membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
@@ -100,6 +108,14 @@ def get_redis_service(redis: Annotated[Redis, Depends(get_redis)]) -> RedisServi
     )
 
 
+def get_notification_service(
+    notification_repo: Annotated[
+        NotificationRepository, Depends(get_notification_repo)
+    ],
+) -> NotificationService:
+    return NotificationService(notification_repo)
+
+
 def get_quiz_service(
     repo: Annotated[QuizRepository, Depends(get_quiz_repo)],
     membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
@@ -107,6 +123,9 @@ def get_quiz_service(
     answer_repo: Annotated[AnswerRepository, Depends(get_answer_repo)],
     quiz_attempt_repo: Annotated[QuizAttemptRepository, Depends(get_quiz_attempt_repo)],
     redis_service: Annotated[RedisService, Depends(get_redis_service)],
+    notification_service: Annotated[
+        NotificationService, Depends(get_notification_service)
+    ],
 ) -> QuizService:
     return QuizService(
         repo,
@@ -115,6 +134,7 @@ def get_quiz_service(
         answer_repo,
         quiz_attempt_repo,
         redis_service,
+        notification_service,
     )
 
 

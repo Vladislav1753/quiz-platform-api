@@ -7,13 +7,14 @@ from app.main import app
 from app.core.config import dbconfig
 from app.db.database import get_db
 from app.models.user import Base
+from app.repository.notification import NotificationRepository
 from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
 from app.repository.quiz_attempt import QuizAttemptRepository
 from app.services.export import ExportService
+from app.services.notification import NotificationService
 from app.services.quiz import QuizService
-from app.services.redis import RedisService
 from app.services.user import UserService
 from app.services.company import CompanyService
 from app.services.auth import AuthService
@@ -77,19 +78,27 @@ def auth_service(db_session):
 
 
 @pytest.fixture
-def quiz_service(db_session, mock_redis_service):
+def notification_service(db_session):
+    repo = NotificationRepository(session=db_session)
+    return NotificationService(repo=repo)
+
+
+@pytest.fixture
+def quiz_service(db_session, mock_redis_service, notification_service):
     repo = QuizRepository(session=db_session)
     membership_repo = MembershipRepository(session=db_session)
     question_repo = QuestionRepository(session=db_session)
     answer_repo = AnswerRepository(session=db_session)
     quiz_attempt_repo = QuizAttemptRepository(session=db_session)
     redis_service = mock_redis_service
+    notification_service = notification_service
     return QuizService(
         repo=repo,
         membership_repo=membership_repo,
         question_repo=question_repo,
         answer_repo=answer_repo,
         quiz_attempt_repo=quiz_attempt_repo,
+        notification_service=notification_service,
         redis_service=redis_service,
     )
 

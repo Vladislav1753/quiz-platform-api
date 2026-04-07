@@ -15,6 +15,9 @@ from app.models.question import Question
 from app.models.answer import Answer
 from app.models.user_answer import UserAnswer
 from app.models.quiz_attempt import QuizAttempt
+from app.models.notification import Notification
+
+
 from app.db.database import Base
 from app.core.config import dbconfig
 

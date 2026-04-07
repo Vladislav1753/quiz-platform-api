@@ -11,6 +11,7 @@ class EntityName(str, Enum):
     QUESTION = "Question"
     ANSWER = "Answer"
     QUIZ_ATTEMPT = "Quiz attempt"
+    NOTIFICATION = "Notification"
 
 
 class AppBaseError(Exception):
@@ -91,6 +92,11 @@ class AnswerNotFoundError(ObjectNotFoundError):
 class QuizAttemptNotFoundError(ObjectNotFoundError):
     def __init__(self, identifier: str | int):
         super().__init__(identifier, entity_name=EntityName.QUIZ_ATTEMPT)
+
+
+class NotificationNotFoundError(ObjectNotFoundError):
+    def __init__(self, identifier: str | int):
+        super().__init__(identifier, entity_name=EntityName.NOTIFICATION)
 
 
 class ConflictError(AppBaseError):

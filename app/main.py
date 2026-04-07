@@ -11,6 +11,7 @@ from app.routers import (
     questions_router,
     answers_router,
     export_router,
+    notification_router,
 )
 from fastapi.security import HTTPBearer
 from app.core.config import settings
@@ -34,6 +35,8 @@ app.include_router(quizzes_router)
 app.include_router(questions_router)
 app.include_router(answers_router)
 app.include_router(export_router)
+
+app.include_router(notification_router)
 
 app.add_middleware(
     CORSMiddleware,

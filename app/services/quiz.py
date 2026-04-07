@@ -37,6 +37,7 @@ from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
 from app.schemas.quiz_attempt import QuizSubmission, QuizAttemptResponse
+from app.services.notification import NotificationService
 from app.services.redis import RedisService
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,7 @@ class QuizService:
         answer_repo: AnswerRepository,
         quiz_attempt_repo: QuizAttemptRepository,
         redis_service: RedisService,
+        notification_service: NotificationService,
     ):
         self.repo = repo
         self.membership_repo = membership_repo
@@ -58,6 +60,7 @@ class QuizService:
         self.answer_repo = answer_repo
         self.quiz_attempt_repo = quiz_attempt_repo
         self.redis_service = redis_service
+        self.notification_service = notification_service
 
     async def create_quiz(
         self, user_id: int, company_id: int, quiz: CreateQuiz
@@ -80,8 +83,16 @@ class QuizService:
 
         try:
             created_quiz = await self.repo.create(new_quiz)
-            await self.repo.commit()
             logger.info(f"New quiz created: {new_quiz.title}")
+
+            members = await self.membership_repo.get_all_by_company_and_status(
+                company_id=company_id,
+                status=MembershipStatus.ACCEPTED,
+            )
+            await self.notification_service.create_for_members(
+                user_ids=[m.user_id for m in members], quiz_title=quiz.title
+            )
+            await self.repo.commit()
             return await self.get_quiz_by_id(created_quiz.id, user_id)
         except DBError as e:
             logger.error(
