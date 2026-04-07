@@ -60,13 +60,10 @@ class QuizAttemptRepository:
 
     @handle_db_error
     async def get_all_by_user_and_company_id(
-        self, user_id: int, company_id: int, skip: int = 0, limit: int = 10
+        self, user_id: int, company_id: int
     ) -> list[QuizAttempt]:
-        query = (
-            select(QuizAttempt)
-            .where(QuizAttempt.user_id == user_id, QuizAttempt.company_id == company_id)
-            .offset(skip)
-            .limit(limit)
+        query = select(QuizAttempt).where(
+            QuizAttempt.user_id == user_id, QuizAttempt.company_id == company_id
         )
         result = await self.session.execute(query)
         return result.scalars().all()
@@ -80,6 +77,16 @@ class QuizAttemptRepository:
             .where(QuizAttempt.company_id == company_id)
             .offset(skip)
             .limit(limit)
+        )
+        result = await self.session.execute(query)
+        return result.scalars().all()
+
+    @handle_db_error
+    async def get_all_by_company_id(self, company_id: int) -> list[QuizAttempt]:
+        query = (
+            select(QuizAttempt)
+            .options(selectinload(QuizAttempt.answers))
+            .where(QuizAttempt.company_id == company_id)
         )
         result = await self.session.execute(query)
         return result.scalars().all()

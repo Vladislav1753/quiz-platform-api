@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date
 from pydantic import BaseModel, Field
 from typing import Optional
 from app.schemas.question import Question, QuestionResponse
@@ -31,3 +31,33 @@ class QuizAttemptResponse(BaseModel):
     answers: list[UserAnswerResponse]
 
     model_config = {"from_attributes": True}
+
+
+class QuizScoreSummary(BaseModel):
+    quiz_id: int
+    average_score: float
+    attempts_count: int
+    first_taken: datetime
+    last_taken: datetime
+
+
+class WeeklyScore(BaseModel):
+    week_start: date
+    average_score: float
+
+
+class MemberLastAttempt(BaseModel):
+    user_id: int
+    last_taken: datetime | None
+
+
+class UserScoreTrend(BaseModel):
+    user_id: int
+    average_score: float
+    weekly_trend: list[WeeklyScore]
+
+
+class QuizScoreTrend(BaseModel):
+    quiz_id: int
+    average_score: float
+    weekly_trend: list[WeeklyScore]

@@ -1,13 +1,22 @@
 import logging
+from collections import defaultdict
+from datetime import timedelta, datetime
 
 from redis.asyncio import Redis
 
 from app.models.answer import Answer
-from app.models.membership import Role
+from app.models.membership import Role, MembershipStatus
 from app.models.question import Question
 from app.models.quiz_attempt import QuizAttempt
 from app.models.user_answer import UserAnswer
 from app.repository.quiz_attempt import QuizAttemptRepository
+from app.schemas.quiz_attempt import (
+    QuizScoreSummary,
+    UserScoreTrend,
+    WeeklyScore,
+    MemberLastAttempt,
+    QuizScoreTrend,
+)
 from app.schemas.answer import Answer as AnswerSchema, UpdateAnswer, AnswerResponse
 from app.schemas.question import CreateQuestion, UpdateQuestion, QuestionResponse
 from app.schemas.quiz import CreateQuiz, UpdateQuiz, QuizResponse
@@ -388,6 +397,105 @@ class QuizService:
         score = correct_answers / total_questions
         return score
 
+    async def count_scores_in_all_quizzes(self, user_id: int) -> list[QuizScoreSummary]:
+        quiz_attempts = await self.quiz_attempt_repo.get_by_user_id(user_id=user_id)
+        grouped: dict[int, list[QuizAttempt]] = {}
+        for attempt in quiz_attempts:
+            grouped.setdefault(attempt.quiz_id, []).append(attempt)
+
+        result = []
+        for quiz_id, attempts in grouped.items():
+            scores = [a.score for a in attempts]
+            result.append(
+                QuizScoreSummary(
+                    quiz_id=quiz_id,
+                    average_score=sum(scores) / len(scores),
+                    attempts_count=len(attempts),
+                    first_taken=min(a.took_at for a in attempts),
+                    last_taken=max(a.took_at for a in attempts),
+                )
+            )
+        return result
+
+    async def get_member_scores(
+        self,
+        requester_id: int,
+        company_id: int,
+    ) -> list[UserScoreTrend]:
+        await self._check_permissions(company_id=company_id, user_id=requester_id)
+
+        quiz_attempts = await self.quiz_attempt_repo.get_all_by_company_id(
+            company_id=company_id
+        )
+        grouped: dict[int, list[QuizAttempt]] = {}
+        for attempt in quiz_attempts:
+            grouped.setdefault(attempt.user_id, []).append(attempt)
+
+        result = []
+        for user_id, user_attempts in grouped.items():
+            scores = [a.score for a in user_attempts]
+            result.append(
+                UserScoreTrend(
+                    user_id=user_id,
+                    average_score=sum(scores) / len(scores),
+                    weekly_trend=self._weekly_trend(user_attempts),
+                )
+            )
+        return result
+
+    async def get_user_scores(
+        self,
+        requester_id: int,
+        user_id: int,
+        company_id: int,
+    ) -> list[QuizScoreTrend]:
+        await self._check_permissions(company_id=company_id, user_id=requester_id)
+
+        quiz_attempts = await self.quiz_attempt_repo.get_all_by_user_and_company_id(
+            user_id=user_id, company_id=company_id
+        )
+        grouped: dict[int, list[QuizAttempt]] = {}
+        for attempt in quiz_attempts:
+            grouped.setdefault(attempt.quiz_id, []).append(attempt)
+
+        result = []
+        for quiz_id, user_attempts in grouped.items():
+            scores = [a.score for a in user_attempts]
+            result.append(
+                QuizScoreTrend(
+                    quiz_id=quiz_id,
+                    average_score=sum(scores) / len(scores),
+                    weekly_trend=self._weekly_trend(user_attempts),
+                )
+            )
+        return result
+
+    async def get_users_last_attempts(
+        self, requester_id: int, company_id: int
+    ) -> list[MemberLastAttempt]:
+        await self._check_permissions(company_id=company_id, user_id=requester_id)
+
+        members = await self.membership_repo.get_all_by_company_and_status(
+            company_id=company_id,
+            status=MembershipStatus.ACCEPTED,
+        )
+        quiz_attempts = await self.quiz_attempt_repo.get_all_by_company_id(
+            company_id=company_id
+        )
+        last_attempt_map: dict[int, datetime] = {}
+        for attempt in quiz_attempts:
+            existing = last_attempt_map.get(attempt.user_id)
+            if existing is None or attempt.took_at > existing:
+                last_attempt_map[attempt.user_id] = attempt.took_at
+
+        return [
+            MemberLastAttempt(
+                user_id=member.user_id,
+                last_taken=last_attempt_map.get(member.user_id),
+            )
+            for member in members
+        ]
+
     async def count_score_global(self, user_id: int) -> float:
         correct_answers = 0
         total_questions = 0
@@ -403,6 +511,18 @@ class QuizService:
             raise BadRequest("Cannot score without questions")
         score = correct_answers / total_questions
         return score
+
+    def _weekly_trend(self, attempts: list) -> list[WeeklyScore]:
+        weeks = defaultdict(list)
+        for attempt in attempts:
+            week_start = attempt.took_at.date() - timedelta(
+                days=attempt.took_at.weekday()
+            )
+            weeks[week_start].append(attempt.score)
+        return [
+            WeeklyScore(week_start=w, average_score=sum(s) / len(s))
+            for w, s in sorted(weeks.items())
+        ]
 
     async def _check_permissions(self, company_id: int, user_id: int):
         member = await self.membership_repo.get_by_ids(user_id, company_id)

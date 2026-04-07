@@ -6,10 +6,13 @@ from app.core.exceptions import (
     BadRequest,
     RedisCacheNotFoundError,
 )
+from app.models.membership import MembershipStatus
 from app.schemas.answer import UpdateAnswer
+from app.schemas.membership import MembershipBase, MembershipUpdateStatus
 from app.schemas.question import UpdateQuestion
 from app.schemas.quiz import UpdateQuiz
 from app.schemas.quiz_attempt import QuizSubmission, SubmitAnswer, QuizAttemptResponse
+from app.services.membership import MembershipService
 from app.services.quiz import QuizService
 from tests.utils import generate_quiz_data
 
@@ -255,6 +258,271 @@ async def test_count_score_in_company(
 
 
 @pytest.mark.anyio
+async def test_count_scores_in_all_quizzes(
+    quiz_service: QuizService, create_user, create_company
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+
+    for _ in range(3):
+        quiz = await quiz_service.create_quiz(
+            user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+        )
+
+        all_correct = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[0].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[1].id,
+                ),
+            ]
+        )
+        all_wrong = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[1].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[0].id,
+                ),
+            ]
+        )
+
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_correct,
+        )
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_wrong,
+        )
+
+    quiz_summaries = await quiz_service.count_scores_in_all_quizzes(user_id=user.id)
+    assert len(quiz_summaries) == 3
+    assert quiz_summaries[0].average_score == 0.5
+    assert quiz_summaries[0].attempts_count == 2
+
+
+@pytest.mark.anyio
+async def test_get_member_scores(
+    quiz_service: QuizService,
+    membership_service: MembershipService,
+    create_user,
+    create_company,
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    quiz = await quiz_service.create_quiz(
+        user_id=owner.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    for _ in range(3):
+        user = await create_user()
+
+        await membership_service.invite_user(
+            MembershipBase(user_id=user.id, company_id=company.id), owner.id
+        )
+        await membership_service.respond_to_invitation(
+            user.id,
+            MembershipUpdateStatus(
+                user_id=user.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+            ),
+        )
+
+        all_correct = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[0].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[1].id,
+                ),
+            ]
+        )
+        all_wrong = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[1].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[0].id,
+                ),
+            ]
+        )
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_correct,
+        )
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_wrong,
+        )
+
+    member_scores = await quiz_service.get_member_scores(
+        requester_id=owner.id, company_id=company.id
+    )
+    assert len(member_scores) == 3
+    assert member_scores[0].average_score == 0.5
+
+
+@pytest.mark.anyio
+async def test_get_user_scores(
+    quiz_service: QuizService,
+    membership_service: MembershipService,
+    create_user,
+    create_company,
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+
+    user = await create_user()
+    await membership_service.invite_user(
+        MembershipBase(user_id=user.id, company_id=company.id), owner.id
+    )
+    await membership_service.respond_to_invitation(
+        user.id,
+        MembershipUpdateStatus(
+            user_id=user.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+        ),
+    )
+
+    for _ in range(3):
+        quiz = await quiz_service.create_quiz(
+            user_id=owner.id, company_id=company.id, quiz=generate_quiz_data()
+        )
+
+        all_correct = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[0].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[1].id,
+                ),
+            ]
+        )
+        all_wrong = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[1].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[0].id,
+                ),
+            ]
+        )
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_correct,
+        )
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_wrong,
+        )
+
+    user_scores = await quiz_service.get_user_scores(
+        requester_id=owner.id, user_id=user.id, company_id=company.id
+    )
+    assert len(user_scores) == 3
+    assert user_scores[0].average_score == 0.5
+
+
+@pytest.mark.anyio
+async def test_get_users_last_attempts(
+    quiz_service: QuizService,
+    membership_service: MembershipService,
+    create_user,
+    create_company,
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+
+    quiz = await quiz_service.create_quiz(
+        user_id=owner.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    for _ in range(3):
+        user = await create_user()
+        await membership_service.invite_user(
+            MembershipBase(user_id=user.id, company_id=company.id), owner.id
+        )
+        await membership_service.respond_to_invitation(
+            user.id,
+            MembershipUpdateStatus(
+                user_id=user.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+            ),
+        )
+
+        all_correct = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[0].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[1].id,
+                ),
+            ]
+        )
+        all_wrong = QuizSubmission(
+            answers=[
+                SubmitAnswer(
+                    question_id=quiz.questions[0].id,
+                    answer_id=quiz.questions[0].answers[1].id,
+                ),
+                SubmitAnswer(
+                    question_id=quiz.questions[1].id,
+                    answer_id=quiz.questions[1].answers[0].id,
+                ),
+            ]
+        )
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_correct,
+        )
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=all_wrong,
+        )
+
+    user_last_attempts = await quiz_service.get_users_last_attempts(
+        requester_id=owner.id, company_id=company.id
+    )
+    assert len(user_last_attempts) == 4
+
+
+@pytest.mark.anyio
 async def test_count_score_global(
     quiz_service: QuizService, create_user, create_company
 ):
@@ -355,33 +623,34 @@ async def test_get_attempt_cache_miss(
     assert result.id == attempt.id
     assert result.score == attempt.score
 
-    @pytest.mark.anyio
-    async def test_submit_quiz_stores_in_redis(
-        quiz_service, mock_redis_service, create_user, create_company
-    ):
-        user = await create_user()
-        company = await create_company(owner_id=user.id)
-        quiz = await quiz_service.create_quiz(
-            user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
-        )
 
-        submission = QuizSubmission(
-            answers=[
-                SubmitAnswer(
-                    question_id=quiz.questions[0].id,
-                    answer_id=quiz.questions[0].answers[0].id,
-                ),
-                SubmitAnswer(
-                    question_id=quiz.questions[1].id,
-                    answer_id=quiz.questions[1].answers[1].id,
-                ),
-            ]
-        )
-        result = await quiz_service.submit_quiz(
-            user_id=user.id,
-            quiz_id=quiz.id,
-            company_id=company.id,
-            quiz_attempt=submission,
-        )
+@pytest.mark.anyio
+async def test_submit_quiz_stores_in_redis(
+    quiz_service, mock_redis_service, create_user, create_company
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+    )
 
-        mock_redis_service.store_quiz_attempt.assert_awaited_once_with(result)
+    submission = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[0].answers[0].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[1].id,
+            ),
+        ]
+    )
+    result = await quiz_service.submit_quiz(
+        user_id=user.id,
+        quiz_id=quiz.id,
+        company_id=company.id,
+        quiz_attempt=submission,
+    )
+
+    mock_redis_service.store_quiz_attempt.assert_awaited_once_with(result)

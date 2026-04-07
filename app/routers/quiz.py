@@ -5,7 +5,14 @@ from fastapi import APIRouter, Depends
 
 from app.schemas.quiz import CreateQuiz, UpdateQuiz, QuizResponse
 from app.schemas.question import CreateQuestion, QuestionResponse
-from app.schemas.quiz_attempt import QuizSubmission, QuizAttemptResponse
+from app.schemas.quiz_attempt import (
+    QuizSubmission,
+    QuizAttemptResponse,
+    QuizScoreSummary,
+    QuizScoreTrend,
+    MemberLastAttempt,
+    UserScoreTrend,
+)
 from app.schemas.user import UsersDetail
 from app.services.quiz import QuizService
 from app.api.dependencies import get_quiz_service
@@ -92,6 +99,64 @@ async def get_global_score(
 ) -> float:
     return await service.count_score_global(
         user_id=current_user.id,
+    )
+
+
+@quizzes_router.get("/me/scores", response_model=list[QuizScoreSummary])
+async def get_my_quiz_scores(
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+):
+    return await service.count_scores_in_all_quizzes(user_id=current_user.id)
+
+
+# same data, front-end just takes last_taken
+@quizzes_router.get("/me/last-completions", response_model=list[QuizScoreSummary])
+async def get_my_last_completions(
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+):
+    return await service.count_scores_in_all_quizzes(user_id=current_user.id)
+
+
+@quizzes_router.get(
+    "/company/{company_id}/members/scores", response_model=list[UserScoreTrend]
+)
+async def get_member_scores(
+    company_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+):
+    return await service.get_member_scores(
+        requester_id=current_user.id, company_id=company_id
+    )
+
+
+@quizzes_router.get(
+    "/company/{company_id}/member/scores", response_model=list[QuizScoreTrend]
+)
+async def get_user_scores(
+    user_id: int,
+    company_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+):
+    return await service.get_user_scores(
+        requester_id=current_user.id, user_id=user_id, company_id=company_id
+    )
+
+
+@quizzes_router.get(
+    "/company/{company_id}/members/last-attempts",
+    response_model=list[MemberLastAttempt],
+)
+async def get_users_last_attempts(
+    company_id: int,
+    current_user: Annotated[UsersDetail, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
+):
+    return await service.get_users_last_attempts(
+        requester_id=current_user.id, company_id=company_id
     )
 
 
