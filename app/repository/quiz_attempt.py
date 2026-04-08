@@ -69,6 +69,19 @@ class QuizAttemptRepository:
         return result.scalars().all()
 
     @handle_db_error
+    async def get_last_by_user_and_quiz(
+        self, user_id: int, quiz_id: int
+    ) -> QuizAttempt | None:
+        query = (
+            select(QuizAttempt)
+            .where(QuizAttempt.user_id == user_id, QuizAttempt.quiz_id == quiz_id)
+            .order_by(QuizAttempt.took_at.desc())
+            .limit(1)
+        )
+        result = await self.session.execute(query)
+        return result.scalar_one_or_none()
+
+    @handle_db_error
     async def get_by_company_id(
         self, company_id: int, skip: int = 0, limit: int = 10
     ) -> list[QuizAttempt]:

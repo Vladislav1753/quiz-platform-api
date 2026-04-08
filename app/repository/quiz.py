@@ -47,8 +47,8 @@ class QuizRepository:
         return result.scalars().all()
 
     @handle_db_error
-    async def get_all(self, skip: int = 0, limit: int = 10) -> list[Quiz]:
-        query = select(Quiz).offset(skip).limit(limit)
+    async def get_all(self) -> list[Quiz]:
+        query = select(Quiz)
         result = await self.session.execute(query)
         return result.scalars().all()
 
