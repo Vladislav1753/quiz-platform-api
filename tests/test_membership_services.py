@@ -1,4 +1,13 @@
 import pytest
+
+from app.core.exceptions import (
+    PermissionDeniedError,
+    InvitationAlreadyExistsError,
+    BadRequest,
+    InvitationNotFoundError,
+    RequestNotFoundError,
+    RequestAlreadyExistsError,
+)
 from app.models.membership import MembershipStatus, Role
 from app.schemas.membership import MembershipBase, MembershipUpdateStatus
 from app.services.membership import MembershipService
@@ -19,6 +28,57 @@ async def test_invite_user(
     assert result.user_id == target.id
     assert result.company_id == company.id
     assert result.status == MembershipStatus.INVITED
+
+
+@pytest.mark.anyio
+async def test_invite_user_already_invited(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    target = await create_user()
+
+    data = MembershipBase(user_id=target.id, company_id=company.id)
+    await membership_service.invite_user(data, owner.id)
+
+    with pytest.raises(InvitationAlreadyExistsError):
+        await membership_service.invite_user(data, owner.id)
+
+
+@pytest.mark.anyio
+async def test_invite_user_already_member(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    target = await create_user()
+
+    data = MembershipBase(user_id=target.id, company_id=company.id)
+    await membership_service.invite_user(data, owner.id)
+    await membership_service.respond_to_invitation(
+        target.id,
+        MembershipUpdateStatus(
+            user_id=target.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+        ),
+    )
+
+    with pytest.raises(BadRequest):
+        await membership_service.invite_user(data, owner.id)
+
+
+@pytest.mark.anyio
+async def test_invite_user_permission_denied(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    non_owner = await create_user()
+    target = await create_user()
+
+    with pytest.raises(PermissionDeniedError):
+        await membership_service.invite_user(
+            MembershipBase(user_id=target.id, company_id=company.id), non_owner.id
+        )
 
 
 @pytest.mark.anyio
@@ -83,6 +143,25 @@ async def test_respond_to_invitation_decline(
 
 
 @pytest.mark.anyio
+async def test_respond_to_invitation_not_invited(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    target = await create_user()
+
+    with pytest.raises(InvitationNotFoundError):
+        await membership_service.respond_to_invitation(
+            target.id,
+            MembershipUpdateStatus(
+                user_id=target.id,
+                company_id=company.id,
+                status=MembershipStatus.ACCEPTED,
+            ),
+        )
+
+
+@pytest.mark.anyio
 async def test_request_membership(
     membership_service: MembershipService, create_user, create_company
 ):
@@ -94,6 +173,20 @@ async def test_request_membership(
 
     assert result.user_id == requester.id
     assert result.status == MembershipStatus.REQUESTED
+
+
+@pytest.mark.anyio
+async def test_request_membership_duplicate(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    requester = await create_user()
+
+    await membership_service.request_membership(company.id, requester.id)
+
+    with pytest.raises(RequestAlreadyExistsError):
+        await membership_service.request_membership(company.id, requester.id)
 
 
 @pytest.mark.anyio
@@ -111,6 +204,18 @@ async def test_cancel_request(
         owner.id, company.id, is_invitation=False
     )
     assert all(m.user_id != requester.id for m in requests)
+
+
+@pytest.mark.anyio
+async def test_cancel_request_not_found(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    requester = await create_user()
+
+    with pytest.raises(RequestNotFoundError):
+        await membership_service.cancel_request(company.id, requester.id)
 
 
 @pytest.mark.anyio
@@ -156,6 +261,47 @@ async def test_handle_membership_request_decline(
 
 
 @pytest.mark.anyio
+async def test_handle_membership_request_permission_denied(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    requester = await create_user()
+    non_owner = await create_user()
+
+    await membership_service.request_membership(company.id, requester.id)
+
+    with pytest.raises(PermissionDeniedError):
+        await membership_service.handle_membership_request(
+            non_owner.id,
+            MembershipUpdateStatus(
+                user_id=requester.id,
+                company_id=company.id,
+                status=MembershipStatus.ACCEPTED,
+            ),
+        )
+
+
+@pytest.mark.anyio
+async def test_handle_membership_request_not_found(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    requester = await create_user()
+
+    with pytest.raises(RequestNotFoundError):
+        await membership_service.handle_membership_request(
+            owner.id,
+            MembershipUpdateStatus(
+                user_id=requester.id,
+                company_id=company.id,
+                status=MembershipStatus.ACCEPTED,
+            ),
+        )
+
+
+@pytest.mark.anyio
 async def test_remove_member(
     membership_service: MembershipService, create_user, create_company
 ):
@@ -177,6 +323,27 @@ async def test_remove_member(
 
 
 @pytest.mark.anyio
+async def test_remove_member_permission_denied(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    member = await create_user()
+    non_owner = await create_user()
+
+    await membership_service.request_membership(company.id, member.id)
+    await membership_service.handle_membership_request(
+        owner.id,
+        MembershipUpdateStatus(
+            user_id=member.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+        ),
+    )
+
+    with pytest.raises(PermissionDeniedError):
+        await membership_service.remove_member(company.id, member.id, non_owner.id)
+
+
+@pytest.mark.anyio
 async def test_leave_company(
     membership_service: MembershipService, create_user, create_company
 ):
@@ -195,6 +362,18 @@ async def test_leave_company(
 
     members = await membership_service.get_all_members(company.id)
     assert all(m.user_id != member.id for m in members)
+
+
+@pytest.mark.anyio
+async def test_leave_company_not_member(
+    membership_service: MembershipService, create_user, create_company
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+    non_member = await create_user()
+
+    with pytest.raises(BadRequest):
+        await membership_service.leave_company(company.id, non_member.id)
 
 
 @pytest.mark.anyio

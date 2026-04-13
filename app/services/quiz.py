@@ -2,7 +2,6 @@ import logging
 from collections import defaultdict
 from datetime import timedelta, datetime
 
-from redis.asyncio import Redis
 
 from app.models.answer import Answer
 from app.models.membership import Role, MembershipStatus
@@ -545,7 +544,7 @@ class QuizService:
     async def _check_member(self, company_id: int, user_id: int):
         member = await self.membership_repo.get_by_ids(user_id, company_id)
         if not member:
-            raise PermissionDeniedError()
+            raise MemberNotFoundError(user_id)
 
     async def _get_company_id_for_question(self, question: Question) -> int:
         quiz = await self.repo.get_by_id(question.quiz_id)

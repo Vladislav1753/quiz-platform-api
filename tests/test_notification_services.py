@@ -45,6 +45,34 @@ async def test_get_notifications(
 
 
 @pytest.mark.anyio
+async def test_get_zero_notifications(
+    quiz_service: QuizService,
+    notification_service: NotificationService,
+    membership_service: MembershipService,
+    create_user,
+    create_company,
+):
+    owner = await create_user()
+    company = await create_company(owner_id=owner.id)
+
+    user = await create_user()
+
+    await membership_service.invite_user(
+        MembershipBase(user_id=user.id, company_id=company.id), owner.id
+    )
+
+    await membership_service.respond_to_invitation(
+        user.id,
+        MembershipUpdateStatus(
+            user_id=user.id, company_id=company.id, status=MembershipStatus.ACCEPTED
+        ),
+    )
+
+    notifications = await notification_service.get_user_notifications(user_id=user.id)
+    assert len(notifications) == 0
+
+
+@pytest.mark.anyio
 async def test_mark_as_read(
     quiz_service: QuizService,
     notification_service: NotificationService,

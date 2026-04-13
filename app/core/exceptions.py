@@ -41,61 +41,67 @@ class RedisCacheNotFoundError(RedisError):
 
 class ObjectNotFoundError(AppBaseError):
     def __init__(
-        self, identifier: str | int, entity_name: EntityName = EntityName.USER
+        self,
+        identifier: str | int | None = None,
+        entity_name: EntityName = EntityName.USER,
     ):
         self.identifier = identifier
         self.entity_name = entity_name
-        self.message = f"{entity_name} {identifier} not found"
+        self.message = (
+            f"{entity_name} {identifier} not found"
+            if identifier is not None
+            else f"{entity_name} not found"
+        )
         super().__init__(self.message)
 
 
 class UserNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.USER)
 
 
 class CompanyNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.COMPANY)
 
 
 class InvitationNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.INVITATION)
 
 
 class RequestNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.MEMBERSHIP_REQUEST)
 
 
 class MemberNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.MEMBER)
 
 
 class QuizNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.QUIZ)
 
 
 class QuestionNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.QUESTION)
 
 
 class AnswerNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.ANSWER)
 
 
 class QuizAttemptNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.QUIZ_ATTEMPT)
 
 
 class NotificationNotFoundError(ObjectNotFoundError):
-    def __init__(self, identifier: str | int):
+    def __init__(self, identifier: str | int | None = None):
         super().__init__(identifier, entity_name=EntityName.NOTIFICATION)
 
 

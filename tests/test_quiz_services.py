@@ -5,6 +5,7 @@ from app.core.exceptions import (
     PermissionDeniedError,
     BadRequest,
     RedisCacheNotFoundError,
+    MemberNotFoundError,
 )
 from app.models.membership import MembershipStatus
 from app.schemas.answer import UpdateAnswer
@@ -34,6 +35,43 @@ async def test_create_quiz(quiz_service: QuizService, create_user, create_compan
 
 
 @pytest.mark.anyio
+async def test_create_quiz_permission_denied(
+    quiz_service: QuizService,
+    membership_service: MembershipService,
+    create_user,
+    create_company,
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+
+    other_user = await create_user()
+
+    await membership_service.invite_user(
+        MembershipBase(user_id=other_user.id, company_id=company.id), user.id
+    )
+    await membership_service.respond_to_invitation(
+        other_user.id,
+        MembershipUpdateStatus(
+            user_id=other_user.id,
+            company_id=company.id,
+            status=MembershipStatus.ACCEPTED,
+        ),
+    )
+
+    quiz_data = generate_quiz_data()
+
+    with pytest.raises(PermissionDeniedError):
+        await quiz_service.create_quiz(
+            user_id=other_user.id, company_id=company.id, quiz=quiz_data
+        )
+    quizzes = await quiz_service.get_all_by_company(
+        company_id=company.id, user_id=user.id
+    )
+
+    assert len(quizzes) == 0
+
+
+@pytest.mark.anyio
 async def test_delete_quiz(quiz_service: QuizService, create_user, create_company):
     user = await create_user()
     company = await create_company(owner_id=user.id)
@@ -48,6 +86,40 @@ async def test_delete_quiz(quiz_service: QuizService, create_user, create_compan
     )
 
     assert result is True
+
+
+@pytest.mark.anyio
+async def test_delete_quiz_permission_denied(
+    quiz_service: QuizService,
+    membership_service: MembershipService,
+    create_user,
+    create_company,
+):
+    user = await create_user()
+    other_user = await create_user()
+    company = await create_company(owner_id=user.id)
+    quiz_data = generate_quiz_data()
+
+    await membership_service.invite_user(
+        MembershipBase(user_id=other_user.id, company_id=company.id), user.id
+    )
+    await membership_service.respond_to_invitation(
+        other_user.id,
+        MembershipUpdateStatus(
+            user_id=other_user.id,
+            company_id=company.id,
+            status=MembershipStatus.ACCEPTED,
+        ),
+    )
+
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=quiz_data
+    )
+
+    with pytest.raises(PermissionDeniedError):
+        await quiz_service.delete_quiz(
+            user_id=other_user.id, company_id=company.id, quiz_id=quiz.id
+        )
 
 
 @pytest.mark.anyio
@@ -140,6 +212,28 @@ async def test_update_quiz(quiz_service: QuizService, create_user, create_compan
 
 
 @pytest.mark.anyio
+async def test_update_quiz_no_permission(
+    quiz_service: QuizService, create_user, create_company
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+    other_user = await create_user()
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    with pytest.raises(MemberNotFoundError):
+        await quiz_service.update_quiz(
+            company_id=company.id,
+            user_id=other_user.id,
+            quiz_id=quiz.id,
+            quiz_in=UpdateQuiz(
+                title="Changed Quiz", description="Changed description", frequency=12
+            ),
+        )
+
+
+@pytest.mark.anyio
 async def test_submit_quiz(quiz_service: QuizService, create_user, create_company):
     user = await create_user()
     company = await create_company(owner_id=user.id)
@@ -172,6 +266,74 @@ async def test_submit_quiz(quiz_service: QuizService, create_user, create_compan
     assert result.took_at is not None
     assert result.score == 1.0
     assert len(result.answers) == 2
+
+
+@pytest.mark.anyio
+async def test_submit_quiz_no_permission(
+    quiz_service: QuizService, create_user, create_company
+):
+    owner = await create_user()
+    other_user = await create_user()
+    company = await create_company(owner_id=owner.id)
+
+    quiz = await quiz_service.create_quiz(
+        user_id=owner.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    submission = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[0].answers[0].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[1].id,
+            ),
+        ]
+    )
+
+    with pytest.raises(MemberNotFoundError):
+        await quiz_service.submit_quiz(
+            user_id=other_user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=submission,
+        )
+
+
+@pytest.mark.anyio
+async def test_submit_quiz_wrong_answer_for_question(
+    quiz_service: QuizService, create_user, create_company
+):
+    user = await create_user()
+    company = await create_company(owner_id=user.id)
+
+    quiz = await quiz_service.create_quiz(
+        user_id=user.id, company_id=company.id, quiz=generate_quiz_data()
+    )
+
+    # answer from question 2 submitted for question 1
+    submission = QuizSubmission(
+        answers=[
+            SubmitAnswer(
+                question_id=quiz.questions[0].id,
+                answer_id=quiz.questions[1].answers[0].id,
+            ),
+            SubmitAnswer(
+                question_id=quiz.questions[1].id,
+                answer_id=quiz.questions[1].answers[1].id,
+            ),
+        ]
+    )
+
+    with pytest.raises(BadRequest):
+        await quiz_service.submit_quiz(
+            user_id=user.id,
+            quiz_id=quiz.id,
+            company_id=company.id,
+            quiz_attempt=submission,
+        )
 
 
 @pytest.mark.anyio
