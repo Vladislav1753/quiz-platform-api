@@ -1,8 +1,13 @@
+import ssl
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base
 from app.core.config import dbconfig
 
-engine = create_async_engine(url=dbconfig.db_url, echo=True)
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
+
+engine = create_async_engine(url=dbconfig.db_url, echo=True, connect_args={"ssl": ctx})
 
 async_session_maker = async_sessionmaker(
     engine, class_=AsyncSession, expire_on_commit=False
