@@ -29,7 +29,7 @@ class RedisConfig(BaseSettings):
 
     @property
     def redis_url(self) -> str:
-        return f"redis://{self.redis_host}:{self.redis_port}/0"
+        return f"rediss://{self.redis_host}:{self.redis_port}/0"
 
 
 class DBConfig(BaseSettings):
