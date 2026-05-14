@@ -20,6 +20,7 @@ from app.repository.quiz import QuizRepository
 from app.repository.question import QuestionRepository
 from app.repository.answer import AnswerRepository
 from app.services.export import ExportService
+from app.services.import_data import ImportService
 from app.services.notification import NotificationService
 from app.services.redis import RedisService
 from app.services.user import UserService
@@ -135,6 +136,18 @@ def get_quiz_service(
         quiz_attempt_repo,
         redis_service,
         notification_service,
+    )
+
+
+def get_import_service(
+    repo: Annotated[QuizRepository, Depends(get_quiz_repo)],
+    membership_repo: Annotated[MembershipRepository, Depends(get_membership_repo)],
+    question_repo: Annotated[QuestionRepository, Depends(get_question_repo)],
+) -> ImportService:
+    return ImportService(
+        repo,
+        membership_repo,
+        question_repo,
     )
 
 

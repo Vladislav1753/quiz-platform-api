@@ -47,6 +47,12 @@ class QuizRepository:
         return result.scalars().all()
 
     @handle_db_error
+    async def get_by_title_company_id(self, title: str, company_id: int) -> Quiz:
+        query = select(Quiz).where(Quiz.title == title, Quiz.company_id == company_id)
+        result = await self.session.execute(query)
+        return result.scalar_one_or_none()
+
+    @handle_db_error
     async def get_all(self) -> list[Quiz]:
         query = select(Quiz)
         result = await self.session.execute(query)

@@ -25,11 +25,13 @@ class RedisConfig(BaseSettings):
     redis_host: str = "localhost"
     redis_port: int = 6379
     redis_ttl: int = 172800
+    redis_ssl: bool = False
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
     def redis_url(self) -> str:
-        return f"rediss://{self.redis_host}:{self.redis_port}/0"
+        scheme = "rediss" if self.redis_ssl else "redis"
+        return f"{scheme}://{self.redis_host}:{self.redis_port}/0"
 
 
 class DBConfig(BaseSettings):
@@ -38,6 +40,7 @@ class DBConfig(BaseSettings):
     postgres_db: str
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    postgres_ssl: bool = False
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

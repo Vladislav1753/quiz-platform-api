@@ -7,7 +7,8 @@ ctx = ssl.create_default_context()
 ctx.check_hostname = False
 ctx.verify_mode = ssl.CERT_NONE
 
-engine = create_async_engine(url=dbconfig.db_url, echo=True, connect_args={"ssl": ctx})
+connect_args = {"ssl": ctx} if dbconfig.postgres_ssl else {}
+engine = create_async_engine(url=dbconfig.db_url, echo=True, connect_args=connect_args)
 
 async_session_maker = async_sessionmaker(
     engine, class_=AsyncSession, expire_on_commit=False

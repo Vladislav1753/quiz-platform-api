@@ -1,0 +1,59 @@
+﻿services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/code/app
+      - ./migrations:/code/migrations
+      - ./alembic.ini:/code/alembic.ini
+    environment:
+      POSTGRES_SSL: "false"
+      REDIS_SSL: "false"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+
+  db_test:
+    image: postgres:15-alpine
+    profiles: ["testing"]
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db_test
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    profiles: ["testing"]
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_HOST=db_test
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=db_test
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=password
+    depends_on:
+      - db_test
+    command: pytest tests/ -v

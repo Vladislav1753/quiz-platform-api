@@ -30,6 +30,18 @@ class QuestionRepository:
         return result.scalar_one_or_none()
 
     @handle_db_error
+    async def get_by_title_and_quiz_id(
+        self, title: str, quiz_id: int
+    ) -> Question | None:
+        query = (
+            select(Question)
+            .options(selectinload(Question.answers))
+            .where(Question.title == title, Question.quiz_id == quiz_id)
+        )
+        result = await self.session.execute(query)
+        return result.scalar_one_or_none()
+
+    @handle_db_error
     async def create(self, question: Question) -> Question:
         self.session.add(question)
         await self.session.flush()
