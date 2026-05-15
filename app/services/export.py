@@ -36,7 +36,7 @@ class ExportService:
             quiz_attempts = await self.redis_service.get_attempts_by_user(
                 user_id=user_id
             )
-            logger.info(f"Attempts retrieved")
+            logger.info("Attempts retrieved")
         except RedisError as e:
             logger.error(f"Failed to retrieve quiz attempts: {e}", exc_info=True)
             raise
@@ -52,7 +52,7 @@ class ExportService:
             quiz_attempts = await self.redis_service.get_attempts_by_user_and_company(
                 user_id=user_id, company_id=company_id
             )
-            logger.info(f"Attempts retrieved")
+            logger.info("Attempts retrieved")
         except RedisError as e:
             logger.error(f"Failed to retrieve  quiz attempts: {e}", exc_info=True)
             raise
@@ -68,7 +68,7 @@ class ExportService:
             quiz_attempts = await self.redis_service.get_attempts_by_company(
                 company_id=company_id
             )
-            logger.info(f"Attempts retrieved")
+            logger.info("Attempts retrieved")
         except RedisError as e:
             logger.error(f"Failed to retrieve  quiz attempts: {e}", exc_info=True)
             raise
@@ -88,7 +88,7 @@ class ExportService:
             quiz_attempts = await self.redis_service.get_attempts_by_quiz_and_company(
                 quiz_id=quiz_id, company_id=company_id
             )
-            logger.info(f"Attempts retrieved")
+            logger.info("Attempts retrieved")
         except RedisError as e:
             logger.error(f"Failed to retrieve  quiz attempts: {e}", exc_info=True)
             raise

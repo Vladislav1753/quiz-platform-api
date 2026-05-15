@@ -7,16 +7,6 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
-from app.models.user import User
-from app.models.company import Company
-from app.models.membership import CompanyMember
-from app.models.quiz import Quiz
-from app.models.question import Question
-from app.models.answer import Answer
-from app.models.user_answer import UserAnswer
-from app.models.quiz_attempt import QuizAttempt
-from app.models.notification import Notification
-
 
 from app.db.database import Base
 from app.core.config import dbconfig

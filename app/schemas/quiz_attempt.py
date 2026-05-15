@@ -1,7 +1,5 @@
 from datetime import datetime, date
-from pydantic import BaseModel, Field
-from typing import Optional
-from app.schemas.question import Question, QuestionResponse
+from pydantic import BaseModel
 
 
 class SubmitAnswer(BaseModel):

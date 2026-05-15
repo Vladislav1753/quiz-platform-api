@@ -1,11 +1,10 @@
 import pytest
 from unittest.mock import MagicMock, patch
 import uuid
-from app.schemas.user import SignUp, UserUpdate
+from app.schemas.user import SignUp
 
 from app.services.auth import AuthService
 from app.services.user import UserService
-from app.core.exceptions import UserNotFoundError
 
 
 def generate_signup_data() -> SignUp:
@@ -36,11 +35,11 @@ async def test_verify_token_auth0_logic(
 ):
     fake_token = "some.fake.token"
 
-    with patch("jwt.get_unverified_header") as mock_header, patch(
-        "jwt.decode"
-    ) as mock_decode, patch.object(
-        auth_service.jwks_client, "get_signing_key_from_jwt"
-    ) as mock_key:
+    with (
+        patch("jwt.get_unverified_header") as mock_header,
+        patch("jwt.decode") as mock_decode,
+        patch.object(auth_service.jwks_client, "get_signing_key_from_jwt") as mock_key,
+    ):
         mock_header.return_value = {"kid": "test_kid", "alg": "RS256"}
         mock_key.return_value = MagicMock(key="fake_pub_key")
         mock_decode.return_value = {
@@ -57,9 +56,10 @@ async def test_verify_token_auth0_logic(
 async def test_verify_token(auth_service: AuthService, user_service: UserService):
     fake_token = "some.fake.token"
 
-    with patch("jwt.get_unverified_header") as mock_header, patch(
-        "jwt.decode"
-    ) as mock_decode:
+    with (
+        patch("jwt.get_unverified_header") as mock_header,
+        patch("jwt.decode") as mock_decode,
+    ):
         mock_header.return_value = {"alg": "HS256"}
         mock_decode.return_value = {"email": "test@social.com"}
 

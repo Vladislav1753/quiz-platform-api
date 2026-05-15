@@ -1,7 +1,7 @@
 from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.expression import select
-from app.models.membership import CompanyMember, MembershipStatus
+from app.models.membership import CompanyMember
 from app.repository.utils import handle_db_error
 
 

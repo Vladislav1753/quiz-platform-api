@@ -2,7 +2,7 @@ from typing import Annotated
 from http import HTTPStatus
 from fastapi import APIRouter, Depends
 
-from app.schemas.answer import Answer, UpdateAnswer, AnswerResponse
+from app.schemas.answer import Answer, AnswerResponse
 from app.schemas.question import UpdateQuestion, QuestionResponse
 from app.schemas.user import UsersDetail
 from app.services.quiz import QuizService

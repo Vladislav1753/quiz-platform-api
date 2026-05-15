@@ -1,12 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.sql.expression import select
 from sqlalchemy.orm import selectinload
 
 from app.models.quiz import Quiz
 from app.models.question import Question
 from app.repository.utils import handle_db_error
-from app.core.exceptions import DBError
 
 
 class QuizRepository:

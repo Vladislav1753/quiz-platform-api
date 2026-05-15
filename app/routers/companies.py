@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated
 from http import HTTPStatus
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends
 
 from app.schemas.company import CompanyDetail, CompanyCreate, CompanyUpdate
 from app.schemas.user import UsersDetail
