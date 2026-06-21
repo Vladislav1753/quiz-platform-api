@@ -1,0 +1,37 @@
+import logging
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.routers import (
+    health_router,
+    users_router,
+    auth_router,
+    companies_router,
+    membership_router,
+)
+from fastapi.security import HTTPBearer
+from app.core.config import settings
+from app.core.handlers import setup_exception_handlers
+
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
+app = FastAPI()
+security_scheme = HTTPBearer()
+
+setup_exception_handlers(app)
+app.include_router(health_router)
+app.include_router(users_router)
+app.include_router(companies_router)
+app.include_router(auth_router)
+app.include_router(membership_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.openapi_schema = None
